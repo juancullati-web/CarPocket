@@ -13,6 +13,10 @@
   // Le mot de passe ne doit jamais passer par une page en http.
   if (location.protocol === "http:" && location.hostname === "carpocket.inzight.fr") location.replace("https://carpocket.inzight.fr" + location.pathname + location.hash);
 </script>
+<script>
+  // Le thème du site (sombre par défaut), appliqué avant tout affichage.
+  (function () { var t = null; try { t = localStorage.getItem("carpocket.theme"); } catch (e) {} document.documentElement.dataset.theme = t === "light" ? "light" : "dark"; })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;700&display=swap">
 <style>
@@ -81,7 +85,36 @@ a.btn{display:grid;place-items:center;text-decoration:none;border-radius:4px}
 .profile-dropdown a:hover,.profile-dropdown button:hover{background:rgba(255,255,255,.05)}
 .profile-dropdown button{border-top:1px solid rgba(255,255,255,.12)}
 @media (max-width:640px){.nav-round,.profile-button{width:36px;height:36px}}
-@media (max-width:400px){.wordmark img{width:26px;height:26px}.top-nav-actions{gap:6px}}
+@media (max-width:640px){.wordmark{font-size:1.125rem;gap:8px}.wordmark img{width:30px;height:30px}}
+@media (max-width:400px){.wordmark img{width:26px;height:26px}}
+button.nav-round{background:transparent;font:inherit}
+.nav-round .icon-sun{display:none}:root[data-theme="dark"] .nav-round .icon-sun{display:block}:root[data-theme="dark"] .nav-round .icon-moon{display:none}
+.friends-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;padding-inline:4px;background:#1c69d4;color:#fff;font:700 .6875rem/18px var(--sans);text-align:center}.friends-link{position:relative}
+/* Thème clair : l'accueil des jeux et l'écran de préparation sur papier. Courses, cartes et résultats restent de nuit. */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="light"] html,:root[data-theme="light"]{background:#f4f5f3}
+:root[data-theme="light"] body[data-screen="garage"]{color:#1a2129;background:radial-gradient(120vmax 90vmax at 50% 0%,#fff 0%,#f4f5f3 55%,#e8ebee 100%) fixed}
+:root[data-theme="light"] .top-nav{background:rgba(255,255,255,.85);border-bottom-color:rgba(26,33,41,.12)}
+:root[data-theme="light"] .wordmark,:root[data-theme="light"] .nav-round,:root[data-theme="light"] .profile-button{color:#1a2129}
+:root[data-theme="light"] .nav-round,:root[data-theme="light"] .profile-button{border-color:rgba(26,33,41,.24)}
+:root[data-theme="light"] .nav-round.is-current{color:#1c69d4;border-color:#1c69d4;background:rgba(28,105,212,.1)}
+:root[data-theme="light"] .profile-dropdown{background:#fff;border-color:rgba(26,33,41,.14)}
+:root[data-theme="light"] .profile-dropdown a,:root[data-theme="light"] .profile-dropdown button{color:#1a2129}
+:root[data-theme="light"] .profile-name,:root[data-theme="light"] .profile-dropdown button{border-color:rgba(26,33,41,.12)}
+:root[data-theme="light"] .profile-dropdown a:hover,:root[data-theme="light"] .profile-dropdown button:hover{background:#f4f5f3}
+:root[data-theme="light"] #garage{--mist:#5b6670;--light:#1c69d4}
+:root[data-theme="light"] #garage .stats,:root[data-theme="light"] #garage .stats div+div{border-color:rgba(26,33,41,.14)}
+:root[data-theme="light"] #garage .coll,:root[data-theme="light"] #garage .gtile,:root[data-theme="light"] #garage .carrow{background:#fff;border-color:rgba(26,33,41,.12)}
+:root[data-theme="light"] #garage .carrow[aria-checked=true]{background:#eaf2fd;border-color:#1c69d4}
+:root[data-theme="light"] #garage .radio{border-color:rgba(26,33,41,.35)}
+:root[data-theme="light"] #garage .cprog,:root[data-theme="light"] #garage .bars s{background:rgba(26,33,41,.1)}
+:root[data-theme="light"] #garage .coll .btn:disabled,:root[data-theme="light"] #garage .cbar .btn:disabled{background:#e6e9ec;color:#5b6670}
+:root[data-theme="light"] #garage .sart{border-color:rgba(26,33,41,.12)}
+:root[data-theme="light"] #garage .schips span{background:rgba(26,33,41,.06);border-color:rgba(26,33,41,.14)}
+:root[data-theme="light"] #garage .schips span b,:root[data-theme="light"] #garage .steps b{color:#1a2129}
+:root[data-theme="light"] #setup .gbar{background:rgba(255,255,255,.85)}
+:root[data-theme="light"] #setup .gquit{border-color:rgba(26,33,41,.3)}
+:root[data-theme="light"] #garage .cta{background:linear-gradient(rgba(244,245,243,0),#f4f5f3 35%)}
 body.ingame .top-nav{display:none}
 /* Écran de préparation : la barre « ‹ Jeux » reste aussi en haut */
 #setup .gbar{position:sticky;top:0;z-index:30;margin-inline:-16px;padding:max(8px,env(safe-area-inset-top)) 16px 8px;background:rgba(11,15,19,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -110,9 +143,13 @@ body.ingame .top-nav{display:none}
       <a class="nav-round is-current" href="./" aria-label="Jeux" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.9l-1 4.3a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.3 2.3a2.4 2.4 0 0 1-4.1-1.1l-1-4.3A4 4 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg>
       </a>
-      <a class="nav-round" href="../#decouvrir" aria-label="Voir les collections de mes amis">
+      <a class="nav-round friends-link" href="../#decouvrir" aria-label="Voir les collections de mes amis">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
       </a>
+      <button class="nav-round" id="theme-toggle" type="button" aria-label="Passer en thème clair">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+      </button>
     </div>
   </div>
 </header>
@@ -168,7 +205,7 @@ body.ingame .top-nav{display:none}
 .stats b{display:block;font-weight:700;font-size:1.375rem;font-variant-numeric:tabular-nums;line-height:1.1}
 .stats span{font-size:.75rem;color:var(--mist)}
 /* défi du jour */
-.daily{position:relative;display:grid;align-content:end;min-height:178px;padding:16px;border-radius:14px;overflow:hidden;background:#0a3f8a;isolation:isolate}
+.daily{position:relative;display:grid;align-content:end;min-height:178px;padding:16px;border-radius:14px;overflow:hidden;background:#0a3f8a;isolation:isolate;color:#fff}
 .daily img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .daily::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,30,60,.15) 0%,rgba(8,20,40,.55) 45%,rgba(5,12,24,.94) 100%)}
 .daily i{justify-self:start;font-style:normal;font-size:.6875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:#1c69d4;color:#fff;padding:4px 8px;border-radius:3px;margin-bottom:8px}
@@ -549,7 +586,7 @@ button.srow:active{background:#d4e4f8}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"./data.js":"./data.js?v=__VERSION__","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="nav.js?v=__VERSION__"></script>
 <script type="module" src="game.js?v=__VERSION__"></script>
 <script type="module" src="battle.js?v=__VERSION__"></script>

@@ -175,7 +175,7 @@ function renderHome(){
   $('recChrono').textContent=`Record : ${mb.chrono}/20`;
   renderDaily();
 }
-function show(id){if(id!=='race'&&R&&R.phase!=='done'&&!$('race').hidden){R.phase='done';cancelAnimationFrame(raf)}for(const s of ['garage','race','result','battle','mini','booster'])$(s).hidden=s!==id;document.body.classList.toggle('racing',id==='race');document.body.classList.toggle('ingame',id!=='garage'||!$('setup').hidden);window.scrollTo(0,0)}
+function show(id){if(id!=='race'&&R&&R.phase!=='done'&&!$('race').hidden){R.phase='done';cancelAnimationFrame(raf)}for(const s of ['garage','race','result','battle','mini','booster'])$(s).hidden=s!==id;document.body.dataset.screen=id;document.body.classList.toggle('racing',id==='race');document.body.classList.toggle('ingame',id!=='garage'||!$('setup').hidden);window.scrollTo(0,0)}
 
 /* ================= Scène 3D ================= */
 let T=null, G=null, loading=null;
@@ -1192,6 +1192,6 @@ $('back').addEventListener('click',()=>{sndStop();RES.back?RES.back():window.sho
 $('rHome').addEventListener('click',()=>{sndStop();window.showScreen('garage')});
 /* quitter une course en cours */
 $('raceQuit').addEventListener('click',()=>{if(!R)return;R.phase='done';cancelAnimationFrame(raf);gas=false;brake=false;sndStop();renderDeck();show('garage')});
-renderDeck();renderHome();addEventListener('load',renderHome);boosterState();
+document.body.dataset.screen='garage';renderDeck();renderHome();addEventListener('load',renderHome);boosterState();
 $('mute').addEventListener('click',()=>{sndInit();setMute(!SND.on)});setMute(SND.on);
 load3D().catch(()=>{});
