@@ -2231,6 +2231,12 @@ async function enterApp(session) {
   refreshCommentBadge();
   if (pendingItems().length) poll();
   window.CarPocketBooster?.afterEnter();
+  // Le bouton + du menu des jeux ouvre l'ajout d'une voiture ici.
+  if (location.hash === "#ajouter") {
+    history.replaceState(null, "", location.pathname + location.search);
+    if (canEdit() && !isAdmin()) openAdd();
+    else renderRoute();
+  }
 }
 
 el("session-form").addEventListener("submit", async (event) => {

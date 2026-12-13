@@ -94,9 +94,10 @@ function cardOf(car, custom = {}, deck = false) {
 async function load() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) { location.replace("../"); await new Promise(() => {}); }
-  const [catalog, items] = await Promise.all([
+  const [catalog, items, profile] = await Promise.all([
     fetch(`../cars.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("catalogue"); return r.json(); }),
     db.from("deck_items").select("title, custom_specs").eq("user_id", session.user.id).then(({ data }) => data || []),
+    db.from("profiles").select("username, avatar").eq("id", session.user.id).maybeSingle().then(({ data }) => data || {}),
   ]);
   const custom = new Map(items.map((item) => [item.title, item.custom_specs || {}]));
   const withPhoto = catalog.filter((car) => car.photos?.length);
@@ -104,6 +105,7 @@ async function load() {
   const others = withPhoto.filter((car) => !custom.has(titleOf(car)) && !car.reserve).map((car) => cardOf(car));
   return {
     userId: session.user.id,
+    profile,
     deck,
     /* Les courses : les voitures du deck dont la puissance et le poids sont connus. */
     racers: deck.filter((card) => card.acc),

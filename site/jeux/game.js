@@ -134,6 +134,7 @@ let EARN={today:0,limit:2,enabled:null,busy:false};
 async function boosterState(){
   try{const a=await server('booster-current');EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
   catch(e){EARN.enabled=null}
+  $('discoveries-link').hidden=!EARN.enabled;
   renderColl();
 }
 function renderColl(){

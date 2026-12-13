@@ -59,16 +59,63 @@ a.btn{display:grid;place-items:center;text-decoration:none;border-radius:4px}
 .brand{display:flex;align-items:center;gap:8px;font-size:1.125rem}
 .brand svg{width:26px;height:26px}
 .brand b{font-weight:700}
-/* Barre du haut toujours visible, sous l'heure et la batterie de l'iPhone */
-.gtop{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);background:rgba(11,15,19,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.1)}
-.gtop .top{padding-bottom:10px;padding-top:10px}
-.todeck{display:inline-flex;align-items:center;color:#fff;text-decoration:none}
-body.ingame .gtop{display:none}
+/* Le même menu que l'accueil du site (styles.css), toujours visible sous la barre d'état de l'iPhone */
+.top-nav{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top,0px);background:rgba(11,15,19,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.1)}
+.top-nav-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;max-width:1440px;margin-inline:auto;padding-left:max(16px,min(4vw,48px),env(safe-area-inset-left,0px));padding-right:max(16px,min(4vw,48px),env(safe-area-inset-right,0px))}
+.wordmark{display:inline-flex;align-items:center;gap:10px;color:#fff;font-size:1.375rem;font-weight:300;line-height:1;text-decoration:none}
+.wordmark img{flex:none;display:block}.wordmark strong{font-weight:700}
+.top-nav-actions{display:flex;align-items:center;gap:8px}
+.add-icon,.nav-round,.profile-button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;padding:0;cursor:pointer;color:#fff;text-decoration:none}
+.add-icon{background:#1c69d4}.add-icon svg{width:20px;height:20px}
+.nav-round,.profile-button{border:1px solid rgba(255,255,255,.24);background:transparent}.nav-round svg{width:18px;height:18px}
+.nav-round.is-current{border-color:#7fb2f5;color:#7fb2f5;background:rgba(127,178,245,.12)}
+.nav-round.is-current svg{width:22px;height:22px}
+.profile-menu{position:relative}.profile-button{overflow:hidden;font-weight:700;font-size:.9375rem}
+#profile-initial{display:block;width:100%;height:100%}
+.avatar{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border-radius:50%;line-height:1}
+.avatar-initial{background:#111820;color:#fff;font-weight:700}.avatar-picture{background:rgba(255,255,255,.05)}
+.avatar-picture img{width:82%;height:82%;object-fit:contain}.avatar-logo{background:#fff}.avatar-logo img{width:66%;height:66%;object-fit:contain}
+.profile-dropdown{position:absolute;top:calc(100% + 8px);right:0;z-index:31;display:flex;flex-direction:column;min-width:220px;border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;background:#111820}
+.profile-name{margin:0;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.12);color:var(--mist);font-size:.875rem;overflow-wrap:anywhere}
+.profile-dropdown a,.profile-dropdown button{display:block;width:100%;border:0;padding:12px 16px;background:none;color:#fff;font:400 .9375rem/1.3 var(--sans);text-align:left;text-decoration:none;cursor:pointer}
+.profile-dropdown a:hover,.profile-dropdown button:hover{background:rgba(255,255,255,.05)}
+.profile-dropdown button{border-top:1px solid rgba(255,255,255,.12)}
+@media (max-width:640px){.nav-round,.profile-button{width:36px;height:36px}}
+@media (max-width:400px){.wordmark img{width:26px;height:26px}.top-nav-actions{gap:6px}}
+body.ingame .top-nav{display:none}
 /* Écran de préparation : la barre « ‹ Jeux » reste aussi en haut */
 #setup .gbar{position:sticky;top:0;z-index:30;margin-inline:-16px;padding:max(8px,env(safe-area-inset-top)) 16px 8px;background:rgba(11,15,19,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #setup{padding-top:0}.brand{color:inherit;text-decoration:none}
 </style>
-<header class="gtop"><div class="wrap top"><a class="todeck gquit" href="../">‹ Mon deck</a><a class="brand" href="../" aria-label="CarPocket, accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#7fb2f5" d="M32 4 56.2 18 44.1 25 32 18z"/><path fill="#1c69d4" d="M32 4 7.8 18 19.9 25 32 18z"/><path fill="#0653b6" d="M7.8 18V46L19.9 39V25z"/><path fill="#0a3f8a" d="M7.8 46 32 60V46L19.9 39z"/><path fill="#1c69d4" d="M32 60 56.2 46 44.1 39 32 46z"/></svg><span><b>Car</b>Pocket</span></a></div></header>
+<header class="top-nav" id="top-nav">
+  <div class="top-nav-inner">
+    <a class="wordmark" href="../" aria-label="CarPocket, accueil">
+      <img src="../logo.svg" alt="" width="36" height="36">
+      <span><strong>Car</strong>Pocket</span>
+    </a>
+    <div class="top-nav-actions">
+      <a class="add-icon" href="../#ajouter" aria-label="Ajouter une voiture">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </a>
+      <div class="profile-menu" id="profile-menu">
+        <button class="profile-button" id="profile-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown" aria-label="Ouvrir le menu du profil"><span id="profile-initial"></span></button>
+        <div class="profile-dropdown" id="profile-dropdown" role="menu" hidden>
+          <p class="profile-name" id="profile-name"></p>
+          <a role="menuitem" href="../#profil">Mon profil</a>
+          <a role="menuitem" href="../#decouvrir">Collections de mes amis</a>
+          <a role="menuitem" id="discoveries-link" href="../#decouvertes" hidden>Mes découvertes</a>
+          <button role="menuitem" type="button" id="session-button">Se déconnecter</button>
+        </div>
+      </div>
+      <a class="nav-round is-current" href="./" aria-label="Jeux" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.9l-1 4.3a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.3 2.3a2.4 2.4 0 0 1-4.1-1.1l-1-4.3A4 4 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg>
+      </a>
+      <a class="nav-round" href="../#decouvrir" aria-label="Voir les collections de mes amis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
 
 <style>
 /* Les cartes, reprises du booster */
@@ -503,6 +550,7 @@ button.srow:active{background:#d4e4f8}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="nav.js?v=__VERSION__"></script>
 <script type="module" src="game.js?v=__VERSION__"></script>
 <script type="module" src="battle.js?v=__VERSION__"></script>
 <script type="module" src="minigames.js?v=__VERSION__"></script>
