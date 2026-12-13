@@ -181,7 +181,7 @@ async function releaseSheet(title: string): Promise<Answer> {
 const BOOSTER_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const LOW_STOCK = 9;
 type ReserveCar = { name: string; wikipedia_title?: string; reserve?: boolean; reserve_kind?: string };
-type Booster = { id: string; titles: string[]; seen_again: string[]; drawn_at: string; opened_at: string | null };
+type Booster = { id: string; titles: string[]; seen_again: string[]; drawn_at: string; opened_at: string | null; earned?: boolean };
 const titleOfCar = (car: ReserveCar) => car.wikipedia_title || car.name;
 
 function shuffled<T>(items: T[]): T[] {
@@ -215,20 +215,26 @@ async function growReserveIfNeeded(remaining: number): Promise<void> {
   await github("/actions/workflows/grow-reserve.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
 }
 
-async function boosterCurrent(userId: string): Promise<Answer> {
+const BOOSTER_FIELDS = "id,titles,seen_again,drawn_at,opened_at,earned";
+/* Les boosters gagnés aux jeux : 2 par jour au plus, le jour compté à l'heure de Paris. */
+const EARNED_PER_DAY = 2;
+const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+async function boosterAccount(userId: string): Promise<boolean> {
   const profile = await rest(`profiles?id=eq.${userId}&select=booster_enabled,role`);
   const [account] = profile.ok ? await profile.json() : [];
-  if (!account?.booster_enabled || account.role === "admin") return { status: 200, body: { enabled: false } };
-  const past = await rest(`boosters?user_id=eq.${userId}&select=id,titles,seen_again,drawn_at,opened_at&order=drawn_at.desc`);
-  if (!past.ok) return { status: 502, body: { error: "Les boosters sont injoignables." } };
-  const boosters: Booster[] = await past.json();
-  const latest = boosters[0];
-  if (latest && !latest.opened_at) return { status: 200, body: { enabled: true, booster: latest } };
-  if (latest && Date.now() - Date.parse(latest.opened_at as string) < BOOSTER_WEEK_MS) {
-    return { status: 200, body: { enabled: true, booster: null, next_at: new Date(Date.parse(latest.opened_at as string) + BOOSTER_WEEK_MS).toISOString() } };
-  }
+  return Boolean(account?.booster_enabled) && account.role !== "admin";
+}
+
+async function earnedToday(userId: string): Promise<number | null> {
+  const response = await rest(`boosters?user_id=eq.${userId}&earned=is.true&earned_day=eq.${parisDay()}&select=id`);
+  return response.ok ? (await response.json()).length : null;
+}
+
+/** Tire 3 voitures de la réserve : jamais déjà vues ni dans le deck, tant qu'il en reste. */
+async function drawTitles(boosters: Booster[]): Promise<{ titles: string[]; again: string[] } | "unreachable" | "empty"> {
   const stock = await reserveStock();
-  if (!stock) return { status: 502, body: { error: "Le catalogue est injoignable." } };
+  if (!stock) return "unreachable";
   const seenOldestFirst = [...boosters].reverse().flatMap((booster) => booster.titles);
   const seen = new Set(seenOldestFirst);
   const fresh = shuffled(stock.cars.filter((car) => !seen.has(titleOfCar(car)) && !stock.inDecks.has(titleOfCar(car))));
@@ -239,31 +245,84 @@ async function boosterCurrent(userId: string): Promise<Answer> {
   const chosen = picked.map(titleOfCar);
   if (finale) chosen.push(titleOfCar(finale));
   // Plus rien de nouveau : les voitures passées reviennent, les plus anciennes d'abord.
+  // Celles d'un booster encore fermé ne reviennent pas : elles y attendent déjà.
+  const waiting = new Set(boosters.filter((booster) => !booster.opened_at).flatMap((booster) => booster.titles));
   const again: string[] = [];
   const available = new Set(stock.cars.map(titleOfCar));
   for (const title of seenOldestFirst) {
     if (chosen.length >= 3) break;
-    if (!chosen.includes(title) && !stock.inDecks.has(title) && available.has(title)) {
+    if (!chosen.includes(title) && !again.includes(title) && !waiting.has(title) && !stock.inDecks.has(title) && available.has(title)) {
       chosen.unshift(title);
       again.push(title);
     }
   }
   await growReserveIfNeeded(fresh.length - (chosen.length - again.length));
-  if (chosen.length < 3) return { status: 200, body: { enabled: true, booster: null, empty: true } };
-  const created = await rest("boosters?select=id,titles,seen_again,drawn_at,opened_at", {
+  return chosen.length < 3 ? "empty" : { titles: chosen.slice(-3), again };
+}
+
+async function pastBoosters(userId: string): Promise<Booster[] | null> {
+  const past = await rest(`boosters?user_id=eq.${userId}&select=${BOOSTER_FIELDS}&order=drawn_at.desc`);
+  return past.ok ? await past.json() : null;
+}
+
+async function boosterCurrent(userId: string): Promise<Answer> {
+  if (!(await boosterAccount(userId))) return { status: 200, body: { enabled: false } };
+  const boosters = await pastBoosters(userId);
+  if (!boosters) return { status: 502, body: { error: "Les boosters sont injoignables." } };
+  const today = await earnedToday(userId);
+  const extra = { earned_today: today ?? 0, earned_limit: EARNED_PER_DAY };
+  // Les boosters gagnés et encore fermés attendent dans le deck, du plus ancien au plus récent.
+  const earnedWaiting = boosters.filter((booster) => booster.earned && !booster.opened_at).reverse();
+  const weekly = boosters.filter((booster) => !booster.earned);
+  const latest = weekly[0];
+  const answer = (booster: Booster | null, more: Record<string, unknown> = {}): Answer => {
+    const waiting = [...(booster ? [booster] : []), ...earnedWaiting];
+    return { status: 200, body: { enabled: true, booster: waiting[0] ?? null, waiting, ...extra, ...more } };
+  };
+  if (latest && !latest.opened_at) return answer(latest);
+  if (latest && Date.now() - Date.parse(latest.opened_at as string) < BOOSTER_WEEK_MS) {
+    return answer(null, { next_at: new Date(Date.parse(latest.opened_at as string) + BOOSTER_WEEK_MS).toISOString() });
+  }
+  const drawn = await drawTitles(boosters);
+  if (drawn === "unreachable") return { status: 502, body: { error: "Le catalogue est injoignable." } };
+  if (drawn === "empty") return answer(null, { empty: true });
+  const created = await rest(`boosters?select=${BOOSTER_FIELDS}`, {
     method: "POST",
     headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ user_id: userId, titles: chosen.slice(-3), seen_again: again }),
+    body: JSON.stringify({ user_id: userId, titles: drawn.titles, seen_again: drawn.again }),
   });
-  if (created.ok) return { status: 200, body: { enabled: true, booster: (await created.json())[0] } };
+  if (created.ok) return answer((await created.json())[0]);
   // Deux tirages simultanés : l'index unique n'en garde qu'un, et c'est celui-là qu'on renvoie.
-  const waiting = await rest(`boosters?user_id=eq.${userId}&opened_at=is.null&select=id,titles,seen_again,drawn_at,opened_at`);
+  const waiting = await rest(`boosters?user_id=eq.${userId}&opened_at=is.null&earned=is.false&select=${BOOSTER_FIELDS}`);
   const [existing] = waiting.ok ? await waiting.json() : [];
-  return existing ? { status: 200, body: { enabled: true, booster: existing } } : { status: 502, body: { error: "Le tirage a échoué." } };
+  return existing ? answer(existing) : { status: 502, body: { error: "Le tirage a échoué." } };
+}
+
+/* Un booster gagné aux jeux, 2 par jour au plus. Les pièces sont comptées par le navigateur ;
+   la limite quotidienne est tenue ici, puis par l'index unique de la base. */
+async function boosterEarn(userId: string): Promise<Answer> {
+  if (!(await boosterAccount(userId))) return { status: 403, body: { error: "Les boosters ne sont pas encore ouverts sur ton compte." } };
+  const today = await earnedToday(userId);
+  if (today === null) return { status: 502, body: { error: "Les boosters sont injoignables." } };
+  if (today >= EARNED_PER_DAY) return { status: 429, body: { error: "Tu as déjà gagné tes 2 boosters aujourd'hui. Reviens demain !", earned_today: today, earned_limit: EARNED_PER_DAY } };
+  const boosters = await pastBoosters(userId);
+  if (!boosters) return { status: 502, body: { error: "Les boosters sont injoignables." } };
+  const drawn = await drawTitles(boosters);
+  if (drawn === "unreachable") return { status: 502, body: { error: "Le catalogue est injoignable." } };
+  if (drawn === "empty") return { status: 409, body: { error: "La réserve est vide pour le moment : réessaie un peu plus tard." } };
+  const created = await rest(`boosters?select=${BOOSTER_FIELDS}`, {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ user_id: userId, titles: drawn.titles, seen_again: drawn.again, earned: true, earned_day: parisDay(), earned_slot: today + 1 }),
+  });
+  // Deux demandes simultanées visent la même place : la base n'en accepte qu'une.
+  if (!created.ok) return { status: 409, body: { error: "Ce booster vient déjà d'être tiré. Recharge la page.", earned_today: today + 1, earned_limit: EARNED_PER_DAY } };
+  return { status: 200, body: { booster: (await created.json())[0], earned_today: today + 1, earned_limit: EARNED_PER_DAY } };
 }
 
 async function memberAction(user: { id: string }, action: string, input: Record<string, unknown>): Promise<Answer | null> {
   if (action === "booster-current") return await boosterCurrent(user.id);
+  if (action === "booster-earn") return await boosterEarn(user.id);
   if (action === "booster-open") {
     if (!validId(input.id)) return { status: 400, body: { error: "Booster invalide." } };
     const response = await rest(`boosters?id=eq.${input.id}&user_id=eq.${user.id}&opened_at=is.null`, {
