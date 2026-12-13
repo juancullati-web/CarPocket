@@ -58,7 +58,7 @@
             <button role="menuitem" type="button" id="session-button" data-tip="Me déconnecter de CarPocket">Se déconnecter</button>
           </div>
         </div>
-        <a class="theme-toggle games-link" id="games-link" href="jeux/" aria-label="Jouer avec mes voitures" data-tip="Jouer avec mes voitures" hidden>
+        <a class="theme-toggle games-link" id="games-link" href="jeux/" aria-label="Jeux : gagner des boosters" data-tip="Jeux : gagner des boosters" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.9l-1 4.3a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.3 2.3a2.4 2.4 0 0 1-4.1-1.1l-1-4.3A4 4 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg>
         </a>
         <a class="theme-toggle friends-link" id="friends-link" href="#decouvrir" aria-label="Voir les collections de mes amis" data-tip="Voir les collections de mes amis" hidden>
@@ -114,10 +114,11 @@
               <a class="button button-secondary" href="#decouvrir">Voir les collections de mes amis</a>
             </div>
             <a class="games-card" id="games-card" href="jeux/" hidden>
-              <span class="games-card-tag">Nouveau · Jeux</span>
-              <strong>Fais courir ton deck</strong>
-              <span>Drag race, sprint, bataille de cartes et quiz. Gagne jusqu'à 2 boosters par jour.</span>
-              <span class="games-card-go">Jouer</span>
+              <img class="games-card-pack" src="booster-pack.webp?v=__VERSION__" alt="" width="360" height="520">
+              <span class="games-card-tag">2 boosters par jour</span>
+              <strong>Agrandis ta collection en jouant</strong>
+              <span>Fais courir les voitures de ton deck, gagne des pièces et échange-les contre des boosters de 3 nouvelles voitures.</span>
+              <span class="games-card-go">Gagner des boosters</span>
             </a>
           </div>
           <div class="library-head">
@@ -205,6 +206,7 @@
   <dialog id="add-dialog" aria-labelledby="add-title">
     <form id="add-form" method="dialog">
       <h2 class="display-sm" id="add-title">Ajouter une voiture</h2>
+      <p class="add-quota" id="add-quota" hidden></p>
       <label class="field">
         <span class="label" id="add-step">Marque</span>
         <input id="add-name" type="search" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" maxlength="120" placeholder="Ex. : Ferrari F, Golf GTI, Clio…" autocomplete="off">

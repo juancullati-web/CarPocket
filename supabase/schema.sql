@@ -527,3 +527,36 @@ begin
 end $$;
 revoke execute on function public.wallet_add(uuid, integer) from public, anon, authenticated;
 grant execute on function public.wallet_add(uuid, integer) to service_role;
+
+-- Ajouts au deck : 2 voitures par jour (heure de Paris), notées dans deck_additions.
+-- Les voitures sorties d'un booster ne comptent pas, et une voiture déjà ajoutée le jour même non plus.
+create table if not exists public.deck_additions (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  added_on date not null,
+  title text not null,
+  primary key (user_id, added_on, title)
+);
+alter table public.deck_additions enable row level security;
+revoke all on public.deck_additions from anon, authenticated;
+grant select on public.deck_additions to authenticated;
+drop policy if exists "ajouts lisibles par leur auteur" on public.deck_additions;
+create policy "ajouts lisibles par leur auteur" on public.deck_additions
+  for select to authenticated using (user_id = (select auth.uid()));
+create or replace function public.deck_items_daily_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if exists (select 1 from public.boosters b where b.user_id = new.user_id and new.title = any (b.titles)) then return new; end if;
+  -- Deux ajouts simultanés ne doivent pas passer tous les deux sous la limite.
+  perform pg_advisory_xact_lock(hashtext('deck_additions:' || new.user_id::text));
+  if exists (select 1 from public.deck_additions a where a.user_id = new.user_id and a.added_on = today and a.title = new.title) then return new; end if;
+  if (select count(*) from public.deck_additions a where a.user_id = new.user_id and a.added_on = today) >= 2 then
+    raise exception 'Tu as déjà ajouté 2 voitures aujourd''hui.' using hint = 'daily-car-limit';
+  end if;
+  insert into public.deck_additions (user_id, added_on, title) values (new.user_id, today, new.title);
+  return new;
+end $$;
+revoke execute on function public.deck_items_daily_limit() from public, anon, authenticated;
+drop trigger if exists deck_items_daily_limit on public.deck_items;
+create trigger deck_items_daily_limit before insert on public.deck_items
+  for each row execute function public.deck_items_daily_limit();

@@ -1578,7 +1578,10 @@ async function addCar(name, thumb) {
   const { data, error } = await db.from("deck_items").insert(row).select(ITEM_FIELDS).single();
   if (error) {
     el("add-dialog").showModal();
-    setSuggestStatus("Cette voiture n'a pas pu être ajoutée. Réessaie dans un instant.");
+    if (isDailyLimit(error)) {
+      showAddQuota();
+      setSuggestStatus("Limite du jour atteinte : cette voiture n'a pas été ajoutée.");
+    } else setSuggestStatus("Cette voiture n'a pas pu être ajoutée. Réessaie dans un instant.");
     return;
   }
   state.items = [data, ...state.items];
@@ -2061,6 +2064,24 @@ async function loadMakes() {
   picker.makes = await response.json();
 }
 
+/* 2 voitures par jour, heure de Paris : la base refuse au-delà. Les boosters ne comptent pas. */
+const DAILY_CARS = 2;
+const DAILY_LIMIT_TEXT = "Tu as déjà ajouté 2 voitures aujourd'hui. Reviens demain, ou gagne des boosters dans les <a href=\"jeux/\">Jeux</a>.";
+const isDailyLimit = (error) => error?.hint === "daily-car-limit";
+const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+async function showAddQuota() {
+  const box = el("add-quota");
+  const { data, error } = await db.from("deck_additions").select("title").eq("user_id", state.user.id).eq("added_on", parisToday());
+  if (error) { box.hidden = true; return; }
+  const left = Math.max(0, DAILY_CARS - data.length);
+  box.innerHTML = left
+    ? `Encore <strong>${left} ajout${left > 1 ? "s" : ""}</strong> possible${left > 1 ? "s" : ""} aujourd'hui. Les voitures des boosters ne comptent pas.`
+    : DAILY_LIMIT_TEXT;
+  box.classList.toggle("is-empty", !left);
+  box.hidden = false;
+}
+
 async function openAdd() {
   picker.replacing = null;
   el("add-title").textContent = "Ajouter une voiture";
@@ -2069,6 +2090,7 @@ async function openAdd() {
   renderPicker();
   el("add-dialog").showModal();
   el("add-name").focus();
+  showAddQuota();
   try {
     await loadMakes();
     if (el("add-dialog").open && picker.step === "make") renderPicker();
@@ -2127,7 +2149,7 @@ async function replaceCar(car, name, thumb) {
   };
   const { data, error } = await db.from("deck_items").insert(row).select(ITEM_FIELDS).single();
   if (error) {
-    showToast(error.code === "23505" ? "Cette version est déjà dans ton deck." : "La version n'a pas pu être changée. Réessaie.");
+    showToast(error.code === "23505" ? "Cette version est déjà dans ton deck." : isDailyLimit(error) ? `Changer de version compte comme un ajout. ${DAILY_LIMIT_TEXT}` : "La version n'a pas pu être changée. Réessaie.");
     return;
   }
   // Les commentaires et réactions suivent la voiture avant que l'ancienne fiche disparaisse.
@@ -2764,6 +2786,7 @@ document.addEventListener("click", (event) => {
 async function addFromCollection(title) {
   const { error } = await db.from("deck_items").insert({ user_id: state.user.id, title });
   // Déjà présente (ajout depuis un autre appareil) : le résultat voulu est atteint.
+  if (error && isDailyLimit(error)) { showToast(DAILY_LIMIT_TEXT); return; }
   if (error && error.code !== "23505") return;
   state.ownTitles.add(title);
   if (!state.viewing) await loadItems().catch(() => {});
