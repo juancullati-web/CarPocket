@@ -1,0 +1,82 @@
+{
+  "slug": "bentley-continental-gt-fourth-generation",
+  "name": "Bentley Continental GT (Fourth generation)",
+  "brand": "Bentley",
+  "variant": "Fourth generation",
+  "example": false,
+  "added": "2026-12-13T23:05:25+00:00",
+  "updated": "2026-12-13T23:05:25+00:00",
+  "summary": "La Bentley Continental GT est un coupé de luxe du constructeur automobile britannique Bentley. La première génération, présentée en 2002 est revue en profondeur en 2010 puis remplacée par la deuxième génération en 2017, puis une troisième génération en 2024.",
+  "summary_lang": "fr",
+  "summary_url": "https://fr.wikipedia.org/wiki/Bentley_Continental_GT",
+  "wikipedia_title": "Bentley Continental GT#Fourth generation",
+  "specs": {
+    "engine": {
+      "value": "4.0 L V8 Ultra Performance Hybrid twin-turbo · 4.0 L V8 High Performance Hybrid twin-turbo · 4.0 L V8 twin-turbo (Supersports)",
+      "from_text": false
+    },
+    "transmission": {
+      "value": "Double embrayage 8 rapports",
+      "from_text": false
+    },
+    "layout": {
+      "value": "F4 layout\nFR layout (2025–present Supersports)",
+      "from_text": false
+    },
+    "body": {
+      "value": "2-door fastback coupé",
+      "from_text": false
+    },
+    "production": {
+      "value": "2024–present",
+      "from_text": false
+    },
+    "assembly": {
+      "value": "United Kingdom: Crewe (Bentley Crewe)",
+      "from_text": false
+    },
+    "weight": {
+      "value": "2459 kg",
+      "from_text": false
+    },
+    "length": {
+      "value": "4895 mm",
+      "from_text": false
+    },
+    "width": {
+      "value": "2187 mm",
+      "from_text": false
+    },
+    "height": {
+      "value": "1397 mm",
+      "from_text": false
+    },
+    "wheelbase": {
+      "value": "2851 mm",
+      "from_text": false
+    },
+    "power": {
+      "value": "782 PS",
+      "from_text": false
+    },
+    "top_speed": {
+      "value": "310 km/h",
+      "from_text": true
+    },
+    "zero_100": {
+      "value": "0-100 km/h : 3,2 s",
+      "from_text": true
+    }
+  },
+  "overrides": {},
+  "photos": [
+    {
+      "file": "photos/bentley-continental-gt-fourth-generation/1.jpg",
+      "thumb": "photos/bentley-continental-gt-fourth-generation/1-thumb.jpg",
+      "author": "Alexander-93",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Bentley_Continental_GT_(4th_gen.)_IMG_0556.jpg"
+    }
+  ]
+}
