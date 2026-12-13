@@ -245,18 +245,25 @@ function cardActions(car, { sheet = true } = {}) {
     sheet ? "" : completionRing(car, { place: "sheet" }),
     `<button type="button" class="theme-toggle" data-share="${esc(car.slug)}" aria-label="Partager ${name} avec un ami" data-tip="Partager avec un ami">${photoIcon(CARD_ICONS.share)}</button>`,
   ];
+  // Sur la carte du deck, seules la fiche, la complétude et la comparaison restent visibles.
+  // Chez un ami, « Ajouter à mon deck » passe devant : la comparaison rejoint alors le menu.
+  const more = sheet ? actions.splice(canEdit() && inOwnDeck(car) ? 3 : 2) : null;
+  const extra = more || actions;
   if (canEdit() && inOwnDeck(car)) {
-    actions.push(`<button type="button" class="theme-toggle" data-move-car="${esc(car.slug)}" aria-label="Ranger ${name} dans un dossier" data-tip="Ranger dans un dossier">${photoIcon('<path d="M3 6h6l2 3h10v10H3z"/>')}</button>`);
+    extra.push(`<button type="button" class="theme-toggle" data-move-car="${esc(car.slug)}" aria-label="Ranger ${name} dans un dossier" data-tip="Ranger dans un dossier">${photoIcon('<path d="M3 6h6l2 3h10v10H3z"/>')}</button>`);
   }
   if (!sheet && canEdit() && inOwnDeck(car)) {
-    actions.push(`<button type="button" class="theme-toggle" data-pick-version aria-label="Choisir une version précise" data-tip="Choisir une version précise, en gardant mes photos et mes notes">${photoIcon('<path d="M4 6h16M4 12h10M4 18h6M17 14l3 3-3 3"/>')}</button>`);
+    extra.push(`<button type="button" class="theme-toggle" data-pick-version aria-label="Choisir une version précise" data-tip="Choisir une version précise, en gardant mes photos et mes notes">${photoIcon('<path d="M4 6h16M4 12h10M4 18h6M17 14l3 3-3 3"/>')}</button>`);
   }
   if (canEdit() && inOwnDeck(car)) {
-    actions.push(`<button type="button" class="theme-toggle card-remove" data-delete="${esc(car.slug)}" aria-label="Retirer ${name} de ma collection" data-tip="Retirer de ma collection">${photoIcon(CARD_ICONS.trash)}</button>`);
+    extra.push(`<button type="button" class="theme-toggle card-remove" data-delete="${esc(car.slug)}" aria-label="Retirer ${name} de ma collection" data-tip="Retirer de ma collection">${photoIcon(CARD_ICONS.trash)}</button>`);
   } else if (state.ownTitles.has(title)) {
     actions.push(`<span class="theme-toggle card-owned" role="img" aria-label="Déjà dans mon deck" data-tip="Déjà dans mon deck">${photoIcon(CARD_ICONS.check)}</span>`);
   } else if (state.user && !isAdmin()) {
     actions.push(`<button type="button" class="theme-toggle" data-add-title="${esc(title)}" aria-label="Ajouter ${name} à mon deck" data-tip="Ajouter à mon deck">${photoIcon(CARD_ICONS.add)}</button>`);
+  }
+  if (more && more.length) {
+    actions.push(`<button type="button" class="theme-toggle card-more" data-more aria-expanded="false" aria-label="Plus d'actions pour ${name}" data-tip="Plus d'actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><span class="card-more-menu" hidden>${more.join("")}</span>`);
   }
   return actions.join("");
 }
@@ -548,24 +555,13 @@ function renderFolders() {
     return;
   }
   box.hidden = false;
-  const tile = (folder) => {
-    const cars = folderCars(folder.id);
-    const photos = cars.slice(0, 3).map((car) => car.photos[0]).filter(Boolean)
-      .map((photo) => `<img src="${esc(photo.thumb || photo.file)}" alt="" loading="lazy">`).join("");
-    return `<button type="button" class="folder-tile" data-folder="${esc(folder.id)}" data-drop-folder="${esc(folder.id)}">
-      <span class="folder-preview" data-count="${Math.min(cars.length, 3)}">${photos || photoIcon('<path d="M3 6h6l2 3h10v10H3z"/>')}</span>
-      <strong>${esc(folder.name)}</strong>
-      <small>${plural(cars.length, "voiture")}</small>
+  // Une ligne de pastilles : nom et nombre de voitures, puis « Nouveau dossier ».
+  const tile = (folder) => `<button type="button" class="folder-pill" data-folder="${esc(folder.id)}" data-drop-folder="${esc(folder.id)}">
+      ${photoIcon('<path d="M3 6h6l2 3h10v10H3z"/>')}<strong>${esc(folder.name)}</strong><small>${folderCars(folder.id).length}</small>
     </button>`;
-  };
-  box.innerHTML = `<h3 class="folders-title">${state.viewing ? "Ses dossiers" : "Mes dossiers"}</h3>
-    <div class="folder-grid">
+  box.innerHTML = `<div class="folder-row" role="group" aria-label="${state.viewing ? "Ses dossiers" : "Mes dossiers"}">
       ${shown.map(tile).join("")}
-      ${editable ? `<button type="button" class="folder-tile folder-new" data-new-folder>
-        <span class="folder-preview">${photoIcon(CARD_ICONS.add)}</span>
-        <strong>Nouveau dossier</strong>
-        <small>Pour ranger comme tu veux</small>
-      </button>` : ""}
+      ${editable ? `<button type="button" class="folder-pill folder-new-pill" data-new-folder>${photoIcon(CARD_ICONS.add)}<strong>${shown.length ? "Dossier" : "Nouveau dossier"}</strong></button>` : ""}
     </div>`;
 }
 
@@ -721,6 +717,10 @@ el("folders").addEventListener("click", (event) => {
 
 function renderLibrary() {
   window.CarPocketBooster?.renderTile();
+  // La présentation ne sert qu'à qui n'a encore aucune voiture.
+  el("intro-text").hidden = deck().length > 0;
+  const filtered = Boolean(el("status-filter").value) || el("sort").value !== "added";
+  el("filters-dot").hidden = !filtered;
   renderFolders();
   renderGauges();
   const all = deck();
@@ -779,11 +779,10 @@ function renderSession() {
   el("friends-link").hidden = !signedIn;
   // Les jeux courent avec son propre deck : ni l'admin, qui n'en a pas, ni la collection d'un ami.
   el("games-link").hidden = !canEdit() || isAdmin();
-  el("games-card").hidden = !canEdit() || isAdmin();
+  el("build").hidden = !canEdit() || isAdmin();
   if (!signedIn) closeProfileMenu();
   el("profile-initial").innerHTML = signedIn ? avatarHtml(state.user.avatar, state.user.username) : "";
   el("profile-name").textContent = signedIn ? displayName(state.user.username) : "";
-  el("cta-band").hidden = !canEdit();
   el("accounts-link").hidden = !isAdmin();
   if (isAdmin()) el("open-add").hidden = true;
   el("library-title").textContent = state.viewing ? `Collection de ${displayName(state.viewing.username)}` : "Mon deck";
@@ -1592,6 +1591,7 @@ async function addCar(name, thumb) {
   el("library-title").scrollIntoView();
   // Déjà dans le catalogue : rien à préparer, l'ajout est immédiat.
   if (!state.catalog.some((car) => titleOf(car) === name)) startRobot(name);
+  refreshBuildQuota();
 }
 
 function photoNotice(text) {
@@ -2070,11 +2070,24 @@ const DAILY_LIMIT_TEXT = "Tu as déjà ajouté 2 voitures aujourd'hui. Reviens d
 const isDailyLimit = (error) => error?.hint === "daily-car-limit";
 const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
+async function addsLeft() {
+  const { data, error } = await db.from("deck_additions").select("title").eq("user_id", state.user.id).eq("added_on", parisToday());
+  return error ? null : Math.max(0, DAILY_CARS - data.length);
+}
+
+/** Le reste du jour, sur la carte « En cherchant » de l'accueil. */
+async function refreshBuildQuota() {
+  if (!canEdit() || isAdmin()) return;
+  const left = await addsLeft();
+  if (left === null) return;
+  el("build-quota").textContent = left ? `${left} ajout${left > 1 ? "s" : ""} aujourd'hui` : "Reviens demain";
+  el("build-quota").classList.toggle("is-empty", !left);
+}
+
 async function showAddQuota() {
   const box = el("add-quota");
-  const { data, error } = await db.from("deck_additions").select("title").eq("user_id", state.user.id).eq("added_on", parisToday());
-  if (error) { box.hidden = true; return; }
-  const left = Math.max(0, DAILY_CARS - data.length);
+  const left = await addsLeft();
+  if (left === null) { box.hidden = true; return; }
   box.innerHTML = left
     ? `Encore <strong>${left} ajout${left > 1 ? "s" : ""}</strong> possible${left > 1 ? "s" : ""} aujourd'hui. Les voitures des boosters ne comptent pas.`
     : DAILY_LIMIT_TEXT;
@@ -2173,7 +2186,6 @@ async function replaceCar(car, name, thumb) {
   if (!known) startRobot(name);
 }
 el("open-add").addEventListener("click", openAdd);
-el("open-add-cta").addEventListener("click", openAdd);
 el("open-add-intro").addEventListener("click", openAdd);
 
 /* Thème clair ou sombre : suit l'appareil tant qu'aucun choix n'a été fait. */
@@ -2253,6 +2265,7 @@ async function enterApp(session) {
   refreshCommentBadge();
   if (pendingItems().length) poll();
   window.CarPocketBooster?.afterEnter();
+  refreshBuildQuota();
   // Le bouton + du menu des jeux ouvre l'ajout d'une voiture ici.
   if (location.hash === "#ajouter") {
     history.replaceState(null, "", location.pathname + location.search);
@@ -2649,8 +2662,28 @@ window.addEventListener("pagehide", () => {
   if (pendingRemoval) commitRemoval();
 });
 
+/* Filtres repliés sous la recherche */
+el("filters-toggle").addEventListener("click", () => {
+  const open = el("filters-panel").hidden;
+  el("filters-panel").hidden = !open;
+  el("filters-toggle").setAttribute("aria-expanded", String(open));
+});
+
 /* Actions sur les cartes */
 document.addEventListener("click", (event) => {
+  const moreButton = event.target.closest("[data-more]");
+  document.querySelectorAll(".card-more-menu:not([hidden])").forEach((menu) => {
+    if (menu.previousElementSibling !== moreButton) {
+      menu.hidden = true;
+      menu.previousElementSibling.setAttribute("aria-expanded", "false");
+    }
+  });
+  if (moreButton) {
+    const menu = moreButton.nextElementSibling;
+    menu.hidden = !menu.hidden;
+    moreButton.setAttribute("aria-expanded", String(!menu.hidden));
+    return;
+  }
   const del = event.target.closest("[data-delete]");
   if (del) {
     const car = carBySlug(del.dataset.delete);

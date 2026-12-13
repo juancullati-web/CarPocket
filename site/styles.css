@@ -1445,3 +1445,120 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
 .games-card { padding-right: 118px; min-height: 196px; }
 .games-card-pack { position: absolute; right: 12px; top: 50%; width: 96px; height: auto; transform: translateY(-50%) rotate(8deg); filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .45)); pointer-events: none; }
 @media (max-width: 360px) { .games-card { padding-right: 16px; } .games-card-pack { display: none; } }
+
+/* ===================== Accueil, sur le modèle de l'espace Jeux ===================== */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-kicker { margin: 0 0 10px; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+#library-title + .library-tools, .library-head { margin-top: 0; }
+.app-intro { gap: 16px; margin-bottom: 24px; }
+.section:has(#app-intro) { padding-top: 28px; }
+
+/* Carrousel : boutons arrondis comme ailleurs */
+.showroom-button { border-radius: 50%; border-color: rgba(255, 255, 255, .35); background: rgba(11, 15, 19, .35); }
+.showroom-actions .button { border-radius: var(--radius-button); }
+
+/* Construis ton deck : deux façons, côte à côte */
+.build { margin-bottom: 36px; }
+.build #booster-slot { margin-bottom: 10px; }
+.build-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.build-way {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 14px 16px;
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+}
+.build-way:active { transform: scale(.98); }
+.build-way strong { margin-top: 6px; font-size: 1.125rem; line-height: 1.2; }
+.build-way small { color: var(--muted); font-size: .8125rem; line-height: 1.35; }
+.build-meta { margin-top: 6px; color: var(--accent-text); font-size: .75rem; font-weight: 700; }
+.build-meta.is-empty { color: var(--muted); }
+.build-go { justify-self: start; margin-top: 10px; padding: 9px 14px; border-radius: var(--radius-button); background: var(--primary); color: #fff; font-size: .875rem; font-weight: 700; }
+.build-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(28, 105, 212, .16); color: var(--accent-text); }
+.build-icon svg { width: 22px; height: 22px; }
+.build-way.is-play { border: 0; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #1c69d4 0%, #0a3f8a 55%, #072c62 100%); }
+.build-way.is-play small { color: #dbe8fb; }
+.build-way.is-play .build-meta { color: #fff; }
+.build-way.is-play .build-go { background: #fff; color: #0a3f8a; }
+.build-pack { width: 44px; height: auto; transform: rotate(8deg); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+@media (max-width: 360px) { .build-ways { grid-template-columns: 1fr; } }
+@media (min-width: 720px) { .build-way { padding: 20px; } .build-way strong { font-size: 1.375rem; } }
+
+/* Mon deck : une ligne d'outils, les filtres repliés */
+.toolbar { flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.search-field { position: relative; flex: 1 1 200px; }
+.search-field input { min-height: 44px; padding-left: 42px; }
+.search-icon { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.filters-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--pill-line); border-radius: 999px; background: var(--pill); color: var(--ink); font: 700 .875rem/1 var(--font); cursor: pointer; }
+.filters-toggle svg { width: 18px; height: 18px; }
+.filters-toggle[aria-expanded="true"] { border-color: var(--primary); }
+.filters-dot { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.filters-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding: 12px; border: 1px solid var(--panel-line); border-radius: var(--radius-card); background: var(--panel); }
+.filters-panel .field { gap: 6px; }
+.filters-panel select { min-height: 44px; }
+@media (max-width: 420px) { .filters-panel { grid-template-columns: 1fr; } }
+
+/* Dossiers : une ligne qui défile */
+.folders { margin-bottom: 20px; }
+.folder-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 132px; grid-template-columns: none; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 6px; scrollbar-width: none; }
+.folder-grid::-webkit-scrollbar { display: none; }
+.folder-tile { scroll-snap-align: start; }
+
+/* Cartes : trois actions visibles, le reste derrière « … » */
+.model-actions { position: relative; flex-wrap: nowrap; }
+.card-more svg { width: 18px; height: 18px; }
+.card-more-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 6; display: flex; gap: 8px; padding: 8px; border: 1px solid var(--panel-line); border-radius: 999px; background: var(--panel); }
+.card-more-menu[hidden] { display: none; }
+.field.grow.search-field { flex: 1 1 0; }
+.toolbar { flex-wrap: wrap; }
+.grid:not(.compact) .model-actions { gap: 6px; }
+.grid .model-actions { flex-wrap: nowrap; }
+.grid:not(.compact) .model-actions > .theme-toggle, .grid:not(.compact) .model-actions > .add-icon, .grid:not(.compact) .model-actions > .completion-ring { width: 36px; height: 36px; flex: none; }
+.grid .model-actions .theme-toggle svg, .grid .model-actions .add-icon svg { width: 16px; height: 16px; }
+.card-more-menu .theme-toggle { width: 36px; height: 36px; }
+.booster-tile-open { border-radius: var(--radius-button); }
+/* Le menu « … » ne compte pas dans la rangée : elle reste sur une ligne */
+#grid .model-actions { display: flex; flex-wrap: nowrap; align-items: center; }
+#grid.compact .model-actions { gap: 4px; }
+#grid.compact .model-actions > :not(.card-more-menu) { width: 32px; height: 32px; }
+/* Le menu « … » s'ouvre sous les boutons, dans la carte */
+#grid .model-actions:has(.card-more-menu:not([hidden])) { flex-wrap: wrap; }
+.card-more-menu { position: static; flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding: 6px; border-radius: 12px; background: var(--pill); }
+#grid.compact .card-more-menu > * { width: 32px; height: 32px; }
+#grid .model-actions > .card-more-menu { width: auto; height: auto; flex: 1 1 100%; }
+/* Le booster en attente garde son studio de nuit, quel que soit le thème */
+.booster-tile { border: 0; background: radial-gradient(120% 180% at 8% 40%, #33475c 0%, #1a2129 55%, #11161c 100%); color: #fff; }
+/* Cartes « Construis ton deck » resserrées : picto, titre, compteur, bouton */
+.build-way { grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: "icon title" "icon meta" "go go"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 12px; }
+.build-way .build-icon { grid-area: icon; width: 40px; height: 40px; }
+.build-way strong { grid-area: title; margin: 0; font-size: 1rem; }
+.build-way .build-meta { grid-area: meta; margin: 0; font-size: .75rem; line-height: 1.3; }
+.build-way .build-go { grid-area: go; justify-self: stretch; margin-top: 10px; text-align: center; }
+.build-way.is-play .build-icon { background: rgba(255, 255, 255, .16); color: #fff; }
+.build-way.is-play .build-meta { color: #dbe8fb; }
+@media (min-width: 720px) { .build-way { padding: 16px; } .build-way strong { font-size: 1.125rem; } }
+.build-way { grid-template-rows: auto auto 1fr; }
+.build-way strong { font-size: .9375rem; white-space: nowrap; }
+.build-way .build-go { align-self: end; }
+/* Dossiers : une ligne de pastilles qui défile */
+.folders { margin-bottom: 14px; }
+.folder-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: none; }
+.folder-row::-webkit-scrollbar { display: none; }
+.folder-pill { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--pill-line); border-radius: 999px; background: var(--pill); color: var(--ink); font: inherit; font-size: .875rem; cursor: pointer; white-space: nowrap; }
+.folder-pill svg { width: 16px; height: 16px; flex: none; color: var(--accent-text); }
+.folder-pill strong { font-weight: 700; }
+.folder-pill small { color: var(--muted); font-size: .75rem; }
+.folder-pill:hover, .folder-pill.is-drop { border-color: var(--primary); }
+.folder-pill.is-drop { outline: 2px solid var(--primary); }
+.folder-new-pill { border-style: dashed; background: transparent; color: var(--accent-text); }

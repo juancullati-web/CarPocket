@@ -107,20 +107,27 @@
       <section class="section" aria-labelledby="library-title">
         <div class="wrap">
           <div class="app-intro" id="app-intro">
-            <p>CarPocket est ton garage de poche. Ajoute les voitures qui te plaisent, retrouve leurs caractéristiques et leurs photos, compare jusqu'à trois modèles côte à côte et découvre les collections de tes amis.</p>
+            <p id="intro-text">CarPocket est ton garage de poche. Construis ton deck de voitures, retrouve leurs caractéristiques et leurs photos, compare-les et découvre les collections de tes amis.</p>
             <div class="gauges" id="deck-gauges" hidden></div>
-            <div class="app-intro-actions">
-              <button class="button button-primary" id="open-add-intro" type="button">Ajouter une voiture</button>
-              <a class="button button-secondary" href="#decouvrir">Voir les collections de mes amis</a>
-            </div>
-            <a class="games-card" id="games-card" href="jeux/" hidden>
-              <img class="games-card-pack" src="booster-pack.webp?v=__VERSION__" alt="" width="360" height="520">
-              <span class="games-card-tag">2 boosters par jour</span>
-              <strong>Agrandis ta collection en jouant</strong>
-              <span>Fais courir les voitures de ton deck, gagne des pièces et échange-les contre des boosters de 3 nouvelles voitures.</span>
-              <span class="games-card-go">Gagner des boosters</span>
-            </a>
           </div>
+          <section class="build" id="build" aria-labelledby="build-title" hidden>
+            <h2 class="section-kicker" id="build-title">Construis ton deck</h2>
+            <div id="booster-slot" hidden></div>
+            <div class="build-ways">
+              <button type="button" class="build-way" id="open-add-intro">
+                <span class="build-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span>
+                <strong>En cherchant</strong>
+                <span class="build-meta" id="build-quota">2 ajouts par jour</span>
+                <span class="build-go">Ajouter</span>
+              </button>
+              <a class="build-way is-play" id="games-card" href="jeux/">
+                <span class="build-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.9l-1 4.3a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.3 2.3a2.4 2.4 0 0 1-4.1-1.1l-1-4.3A4 4 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg></span>
+                <strong>En jouant</strong>
+                <span class="build-meta">2 boosters par jour</span>
+                <span class="build-go">Jouer</span>
+              </a>
+            </div>
+          </section>
           <div class="library-head">
             <h2 class="display-lg" id="library-title">Mon deck</h2>
             <div class="library-tools">
@@ -131,34 +138,40 @@
             </div>
           </div>
           <div class="toolbar">
-            <label class="field grow">
-              <span class="label" id="search-label">Rechercher dans mon deck</span>
-              <input id="search" type="search" placeholder="Nom, marque, moteur…" autocomplete="off">
+            <label class="field grow search-field">
+              <span class="visually-hidden" id="search-label">Rechercher dans mon deck</span>
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+              <input id="search" type="search" placeholder="Rechercher une voiture" autocomplete="off">
             </label>
-            <label class="field">
-              <span class="label">Statut</span>
-              <select id="status-filter">
-                <option value="">Tous</option>
-                <option value="owned">Possédées</option>
-                <option value="driven">Essayées</option>
-                <option value="dream">Rêvées</option>
-                <option value="none">Sans statut</option>
-              </select>
-            </label>
-            <label class="field">
-              <span class="label">Trier par</span>
-              <select id="sort">
-                <option value="added">Ajout récent</option>
-                <option value="name">Nom</option>
-                <option value="power">Puissance</option>
-                <option value="ratio">Rapport poids/puissance</option>
-                <option value="year">Année</option>
-                <option value="emptiest">Fiches les moins complètes</option>
-                <option value="fullest">Fiches les plus complètes</option>
-              </select>
-            </label>
+            <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              Filtres<span class="filters-dot" id="filters-dot" hidden></span>
+            </button>
+            <div class="filters-panel" id="filters-panel" hidden>
+              <label class="field">
+                <span class="label">Statut</span>
+                <select id="status-filter">
+                  <option value="">Tous</option>
+                  <option value="owned">Possédées</option>
+                  <option value="driven">Essayées</option>
+                  <option value="dream">Rêvées</option>
+                  <option value="none">Sans statut</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Trier par</span>
+                <select id="sort">
+                  <option value="added">Ajout récent</option>
+                  <option value="name">Nom</option>
+                  <option value="power">Puissance</option>
+                  <option value="ratio">Rapport poids/puissance</option>
+                  <option value="year">Année</option>
+                  <option value="emptiest">Fiches les moins complètes</option>
+                  <option value="fullest">Fiches les plus complètes</option>
+                </select>
+              </label>
+            </div>
           </div>
-          <div id="booster-slot" hidden></div>
           <div class="folders" id="folders"></div>
           <div class="chips" id="brands" role="group" aria-label="Filtrer par marque"></div>
           <div class="grid" id="grid"></div>
@@ -166,13 +179,6 @@
         </div>
       </section>
 
-      <section class="cta-band" id="cta-band">
-        <div class="wrap">
-          <h2 class="display-md">Une voiture manque à la collection ?</h2>
-          <p>Donne son nom : la fiche technique et les photos se complètent toutes seules.</p>
-          <button class="button button-on-dark" id="open-add-cta" type="button">Ajouter une voiture</button>
-        </div>
-      </section>
     </div>
 
     <article id="detail" hidden></article>
