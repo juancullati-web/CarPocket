@@ -449,7 +449,16 @@ create table if not exists public.boosters (
 );
 create index if not exists boosters_user on public.boosters (user_id, drawn_at desc);
 -- Un seul booster en attente par personne, même si deux tirages partent en même temps.
-create unique index if not exists boosters_one_waiting on public.boosters (user_id) where opened_at is null;
+-- Les boosters gagnés aux jeux (earned) n'entrent pas dans cette règle : ils attendent à côté de celui de la semaine.
+alter table public.boosters add column if not exists earned boolean not null default false;
+alter table public.boosters add column if not exists earned_day date;
+alter table public.boosters add column if not exists earned_slot smallint check (earned_slot between 1 and 2);
+drop index if exists public.boosters_one_waiting;
+create unique index boosters_one_waiting on public.boosters (user_id) where opened_at is null and not earned;
+-- 2 boosters gagnés par jour (heure de Paris) au plus : deux places par jour, la base refuse une troisième.
+create unique index if not exists boosters_earned_per_day on public.boosters (user_id, earned_day, earned_slot) where earned;
+alter table public.boosters drop constraint if exists boosters_earned_complete;
+alter table public.boosters add constraint boosters_earned_complete check (not earned or (earned_day is not null and earned_slot is not null));
 alter table public.boosters enable row level security;
 revoke all on public.boosters from anon, authenticated;
 grant select on public.boosters to authenticated;

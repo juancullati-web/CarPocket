@@ -14,7 +14,7 @@ Site statique (GitHub Pages) d'une bibliothèque de voitures, avec comptes et co
 - Ne jamais inventer de valeur technique : un champ inconnu reste absent et s'affiche « Non renseigné ». Une valeur lue dans le texte de l'article garde `from_text: true`.
 - Photos du catalogue : Wikimedia Commons sous licence libre, avec auteur et licence conservés. Seule exception : l'admin peut envoyer une photo sur une fiche sans photo, avec auteur, licence libre et engagement sur ses droits (`origin: "upload"`). L'import automatique ne garde qu'une photo, l'image principale de l'article : les recherches élargies ramenaient d'autres voitures. Seul l'admin peut choisir une photo qui ne cite pas la version exacte, sur une fiche sans photo : elle porte `scope: "model"` et la fiche le signale.
 - Le nom reçu par un workflow n'est jamais interpolé dans une commande : il passe par une variable d'environnement.
-- Design : page blanche, bandes bleu nuit `#1a2129`, un seul bleu d'action `#1c69d4`, angles droits, aucune ombre, Inter en 700 et 300. Pas de logo ni de nom de marque d'un constructeur. Thèmes clair et sombre, au choix.
+- Design : le style des jeux. Fond nuit en dégradé (`#33475c` → `#1a2129` → `#0b0f13`), panneaux `#111820` arrondis (14 px) à filet clair, champs arrondis (10 px), boutons à peine arrondis (4 px), pastilles pour filtres et étiquettes, un seul bleu d'action `#1c69d4` (`#7fb2f5` en accent sur fond sombre), Inter en 700 et 300. Les formes communes sont en fin de `styles.css` (« Style des jeux »). Pas de logo ni de nom de marque d'un constructeur. Sombre par défaut, clair au choix.
 
 Avatars (`site/avatars`) : logos de [Simple Icons](https://simpleicons.org) en CC0, Alpine et Mercedes-Benz de Wikimedia Commons, personnages et objets de [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) sous licence MIT. Les logos restent des marques de leurs propriétaires.
 
@@ -43,6 +43,10 @@ Administration (`site/admin.js`, routes `#admin:…` et `#comptes`) : l'accueil 
 Une fiche que plus personne n'a est retirée par l'action `release-sheet`, sauf si elle porte une correction de l'admin ou `reserve: true`. Le serveur revérifie toujours qu'elle n'est dans aucun deck.
 
 Boosters (`site/booster.js`, table `boosters`, actions `booster-current` et `booster-open`) : seul le serveur tire et écrit. Une voiture de réserve porte `reserve: true` et `reserve_kind` (`discovery` ou `remarkable`) dans `data/cars` ; elle n'apparaît dans l'admin Fiches qu'une fois dans un deck. `profiles.booster_enabled` ouvre l'accès, compte par compte, depuis l'onglet Réserve. Sous 9 cartes inédites, le serveur lance `grow-reserve.yml`, qui utilise `scripts/build_reserve.py`.
+
+Jeux (`site/jeux/`, page à part reliée par l'icône manette et la carte « Fais courir ton deck ») : drag race, sprint, défi du jour, bataille de cartes, plus ou moins, chronologie. `data.js` lit `cars.json` et le deck de la personne connectée (avec ses `custom_specs`) ; les courses n'alignent que les voitures du deck dont la puissance et le poids sont connus, les cartes et quiz prennent le deck puis le catalogue hors réserve. Une valeur absente ne joue pas (manche nulle à la bataille). Accélération, vitesse et adhérence sont des indices de jeu calculés depuis la puissance et le poids, jamais affichés comme valeurs techniques. 3D avec three.js depuis jsDelivr, un gabarit par silhouette mis à la longueur et à la largeur réelles. Pièces et records restent dans le navigateur (`carpocket-jeux.<id>`).
+
+Boosters gagnés : 300 pièces contre un booster, 2 par jour au plus (jour de Paris). Action `booster-earn` : le serveur tire et écrit `earned`, `earned_day`, `earned_slot` ; l'index `boosters_earned_per_day` refuse une troisième place. Les boosters gagnés attendent à côté de celui de la semaine (`booster-current` renvoie `waiting`, `earned_today`, `earned_limit`).
 
 Signalements : table `sheet_reports`, un compte connecté signale, seul l'admin traite.
 

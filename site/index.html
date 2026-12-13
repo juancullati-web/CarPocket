@@ -21,7 +21,7 @@
     (function () {
       var saved = null;
       try { saved = localStorage.getItem("carpocket.theme"); } catch (error) { /* navigation privée */ }
-      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var dark = saved ? saved === "dark" : true; // Le sombre, celui des jeux, par défaut.
       document.documentElement.dataset.theme = dark ? "dark" : "light";
     })();
   </script>
@@ -58,6 +58,9 @@
             <button role="menuitem" type="button" id="session-button" data-tip="Me déconnecter de CarPocket">Se déconnecter</button>
           </div>
         </div>
+        <a class="theme-toggle games-link" id="games-link" href="jeux/" aria-label="Jouer avec mes voitures" data-tip="Jouer avec mes voitures" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.9l-1 4.3a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.3 2.3a2.4 2.4 0 0 1-4.1-1.1l-1-4.3A4 4 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg>
+        </a>
         <a class="theme-toggle friends-link" id="friends-link" href="#decouvrir" aria-label="Voir les collections de mes amis" data-tip="Voir les collections de mes amis" hidden>
           <span class="friends-badge" id="friends-badge" aria-hidden="true" hidden></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
@@ -110,6 +113,12 @@
               <button class="button button-primary" id="open-add-intro" type="button">Ajouter une voiture</button>
               <a class="button button-secondary" href="#decouvrir">Voir les collections de mes amis</a>
             </div>
+            <a class="games-card" id="games-card" href="jeux/" hidden>
+              <span class="games-card-tag">Nouveau · Jeux</span>
+              <strong>Fais courir ton deck</strong>
+              <span>Drag race, sprint, bataille de cartes et quiz. Gagne jusqu'à 2 boosters par jour.</span>
+              <span class="games-card-go">Jouer</span>
+            </a>
           </div>
           <div class="library-head">
             <h2 class="display-lg" id="library-title">Mon deck</h2>

@@ -711,7 +711,8 @@
   addEventListener("resize", () => { if (host.hidden) return; fitCanvas(); if (!opened) layoutPack(); });
 
   /* Le booster en cours, tel que le serveur l'a tiré. Le navigateur ne retient que ce qui a déjà été proposé. */
-  const remote = { booster: null, enabled: false };
+  /* Plusieurs boosters peuvent attendre : celui de la semaine, puis ceux gagnés aux jeux. */
+  const remote = { booster: null, waiting: [], enabled: false };
   const inviteKey = () => `booster.${state.user.id}`;
   const invitedState = () => load(inviteKey(), null) || { invited: "", ever: false };
 
@@ -741,6 +742,10 @@
       await server("booster-open", { id: booster.id });
     } catch {
       booster.opened_at = null;
+    }
+    if (booster.opened_at) {
+      remote.waiting = remote.waiting.filter((entry) => entry.id !== booster.id);
+      remote.booster = remote.waiting[0] || booster;
     }
   }
 
@@ -811,7 +816,7 @@
   const invite = $("invite");
   async function showInvite(data) {
     const firstTime = !data.ever;
-    $("invite-title").textContent = firstTime ? "Ton premier booster est arrivé" : "Ton booster de la semaine est prêt";
+    $("invite-title").textContent = firstTime ? "Ton premier booster est arrivé" : remote.booster.earned ? "Ton booster gagné aux jeux t'attend" : "Ton booster de la semaine est prêt";
     $("invite-text").textContent = firstTime
       ? "Chaque semaine, 3 voitures à découvrir. Tu choisis celles qui rejoignent ton deck, les autres restent de côté."
       : "3 nouvelles voitures à découvrir.";
@@ -880,6 +885,7 @@
       const answer = await server("booster-current");
       remote.enabled = Boolean(answer.enabled);
       remote.booster = answer.booster || null;
+      remote.waiting = answer.waiting || (answer.booster ? [answer.booster] : []);
     } catch {
       return; // Sans réponse du serveur, pas de booster : le reste du site n'en dépend pas.
     }
@@ -932,10 +938,11 @@
     const slot = document.getElementById("booster-slot");
     if (!slot) return;
     const waiting = canEdit() && !state.folder && currentBooster();
+    const count = remote.waiting.filter((entry) => !entry.opened_at).length;
     slot.hidden = !waiting;
     slot.innerHTML = waiting ? `<button type="button" class="booster-tile" id="booster-tile">
         <img class="booster-tile-pack" src="booster-pack.webp?v=${VERSION}" alt="" width="360" height="520">
-        <span class="booster-tile-text"><strong>Un booster t'attend</strong><small>3 voitures à découvrir. Il reste ici, sans limite de temps.</small></span>
+        <span class="booster-tile-text"><strong>${count > 1 ? `${count} boosters t'attendent` : "Un booster t'attend"}</strong><small>${count > 1 ? "3 voitures à découvrir dans chacun. Ils restent ici, sans limite de temps." : "3 voitures à découvrir. Il reste ici, sans limite de temps."}</small></span>
         <span class="booster-tile-open">Ouvrir</span>
       </button>` : "";
     if (waiting) document.getElementById("booster-tile").addEventListener("click", openStage);

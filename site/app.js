@@ -777,6 +777,9 @@ function renderSession() {
   el("open-add").hidden = !canEdit();
   el("profile-menu").hidden = !signedIn;
   el("friends-link").hidden = !signedIn;
+  // Les jeux courent avec son propre deck : ni l'admin, qui n'en a pas, ni la collection d'un ami.
+  el("games-link").hidden = !canEdit() || isAdmin();
+  el("games-card").hidden = !canEdit() || isAdmin();
   if (!signedIn) closeProfileMenu();
   el("profile-initial").innerHTML = signedIn ? avatarHtml(state.user.avatar, state.user.username) : "";
   el("profile-name").textContent = signedIn ? displayName(state.user.username) : "";
@@ -2177,10 +2180,9 @@ el("theme-toggle").addEventListener("click", () => {
     localStorage.setItem("carpocket.theme", next);
   } catch { /* le choix vaut alors pour cette visite */ }
 });
-themeQuery.addEventListener("change", (event) => {
-  if (!savedTheme()) applyTheme(event.matches ? "dark" : "light");
-});
-applyTheme(document.documentElement.dataset.theme || "light");
+// Le thème sombre, celui des jeux, est le thème par défaut : le réglage du système ne le remplace pas.
+void themeQuery;
+applyTheme(document.documentElement.dataset.theme || "dark");
 
 /* Connexion */
 // « Noémie », « noemie » et « NOEMIE » désignent le même compte.

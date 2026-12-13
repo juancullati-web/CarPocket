@@ -1,5 +1,6 @@
-/* CarPocket. Design : DESIGN-bmw.md. Page blanche, bandes bleu nuit, un seul bleu d'action,
-   angles droits, aucune ombre, contraste de graisses 700 / 300. */
+/* CarPocket. Style des jeux : nuit bleutée en dégradé, panneaux arrondis à filet clair,
+   pastilles, un seul bleu d'action, contraste de graisses 700 / 300. Thème clair au choix.
+   Les règles de forme communes sont en fin de fichier (« Style des jeux »). */
 :root {
   --primary: #1c69d4;
   --primary-active: #0653b6;
@@ -1276,3 +1277,164 @@ a.admin-figure:hover strong { color: var(--primary); }
   .discovery-list img { width: 72px; height: 48px; }
   .discovery-list li > :last-child { grid-column: 2; justify-self: start; }
 }
+
+
+/* ===================== Style des jeux =====================
+   Repris de l'espace Jeux et du booster : panneaux arrondis sur un fond en dégradé,
+   filets clairs, pastilles pour les filtres et les étiquettes, boutons à peine arrondis. */
+:root {
+  --radius-card: 14px;
+  --radius-field: 10px;
+  --radius-button: 4px;
+  --panel: #ffffff;
+  --panel-line: rgba(26, 33, 41, .12);
+  --pill: rgba(26, 33, 41, .06);
+  --pill-line: rgba(26, 33, 41, .14);
+  --light: #1c69d4;
+  --canvas: #f4f5f3;
+  --surface-soft: #eceeeb;
+  --surface-card: #e6e9ec;
+  --page-bg: radial-gradient(120vmax 90vmax at 50% 0%, #ffffff 0%, #f4f5f3 55%, #e8ebee 100%) fixed;
+}
+:root[data-theme="dark"] {
+  --ink: #ffffff;
+  --body: #dfe4e9;
+  --muted: #a7b1bb;
+  --hairline: rgba(255, 255, 255, .12);
+  --hairline-strong: rgba(255, 255, 255, .24);
+  --canvas: #0b0f13;
+  --surface-soft: rgba(255, 255, 255, .05);
+  --surface-card: #16202a;
+  --surface-dark: #111820;
+  --surface-dark-elevated: #1b2430;
+  --primary-disabled: #26303a;
+  --accent-text: #7fb2f5;
+  --light: #7fb2f5;
+  --panel: #111820;
+  --panel-line: rgba(255, 255, 255, .12);
+  --pill: rgba(255, 255, 255, .08);
+  --pill-line: rgba(255, 255, 255, .14);
+  --page-bg: radial-gradient(120vmax 90vmax at 50% 30%, #33475c 0%, #1a2129 46%, #0b0f13 100%) fixed;
+}
+html { background: var(--canvas); }
+body { background: var(--page-bg); -webkit-tap-highlight-color: transparent; }
+
+/* Barre du haut : verre fumé, comme le bandeau des jeux */
+.top-nav {
+  background: rgba(11, 15, 19, .72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+:root:not([data-theme="dark"]) .top-nav { background: rgba(255, 255, 255, .82); border-bottom-color: var(--panel-line); }
+
+/* Titres de rubrique en capitales espacées */
+.label { letter-spacing: .12em; }
+
+/* Boutons */
+.button { border-radius: var(--radius-button); }
+.button-secondary { background: transparent; border-color: var(--hairline-strong); }
+.button-on-dark { border-color: rgba(255, 255, 255, .35); }
+.text-link { letter-spacing: .08em; }
+
+/* Champs */
+input, select, textarea {
+  border-radius: var(--radius-field);
+  border-color: var(--panel-line);
+  background: var(--panel);
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--light); outline-offset: 0; }
+input[type="checkbox"], input[type="radio"] { width: auto; min-height: 0; accent-color: var(--primary); }
+
+/* Pastilles : filtres, statuts, étiquettes */
+.chip, .chip-toggle, .status-tag, .badge, .photo-tag, .thumb-tag, .viewer-tag, .count, .in-deck, .discovery-owned {
+  border-radius: 999px;
+}
+.chip { border-color: var(--pill-line); background: var(--pill); color: var(--body); padding: 8px 14px; }
+.chip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
+.status-tag { border-color: var(--pill-line) !important; background: var(--pill); padding-inline: 10px; }
+
+/* Panneaux : cartes du deck, dossiers, amis, groupes de la fiche, tableaux */
+.model-card, .folder-tile, .person-card, .free-choice, .move-choice, .suggestion, .new-comments li, .comment,
+.spec-group, .car-notes, .car-talk, .compare-scroll, .accounts-table, .notice, .missing-specs, .enrich-row,
+.cta-band .wrap, .discovery-list li, .profile-facts, .avatar-group, .install-steps, .booster-tile {
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.model-card, .folder-tile, .person-card, .booster-tile, .compare-scroll { overflow: hidden; }
+.model-card { transition: transform .12s, border-color .12s; }
+.model-card:hover { border-color: var(--hairline-strong); }
+.model-body { padding: 12px 12px 14px; }
+.model-photo, .folder-preview, .person-photos { border-radius: 0; }
+.folder-tile, .person-card { padding-bottom: 12px; }
+.folder-tile strong, .folder-tile small, .person-info { padding-inline: 12px; }
+.folder-new { border-style: dashed; background: transparent; }
+.spec-group, .car-notes, .car-talk, .profile-facts, .avatar-group, .missing-specs, .install-steps { padding: 16px; }
+.spec-group + .spec-group { margin-top: 12px; border-top: 1px solid var(--panel-line); }
+.notice { padding: 12px 14px; }
+.comment { padding: 12px 14px; }
+.suggestion { margin-bottom: 6px; }
+
+/* Bandeau d'appel : une carte bleue, comme le défi du jour */
+.cta-band { background: transparent; padding-block: 24px 48px; }
+.cta-band .wrap { width: calc(100% - 32px); max-width: 720px; padding: 28px 20px; background: radial-gradient(120% 140% at 100% 0%, #1c69d4 0%, #0a3f8a 55%, #072c62 100%); border: 0; color: #fff; }
+.cta-band .display-md, .cta-band p { color: #fff; }
+
+/* Fenêtres */
+dialog {
+  border: 1px solid var(--panel-line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+dialog::backdrop { background: rgba(6, 10, 14, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
+.profile-dropdown { border: 1px solid var(--panel-line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.toast { border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); }
+.tooltip { border-radius: 6px; }
+
+/* Photos et vignettes */
+.stage, .thumbs button, .thumbs img, .compare-car img, .suggestion-photo, .suggestion-photo img, .free-choice img,
+.discovery-list img, .pending-photo img, .compare-thumb img, .folder-preview img { border-radius: 8px; }
+.stage { overflow: hidden; }
+
+/* Comparaison et barre de comparaison */
+.compare-bar { background: rgba(11, 15, 19, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid rgba(255, 255, 255, .12); }
+.compare-table td.best { color: var(--go, #35d07f); }
+
+/* Connexion : la carte flotte sur la photo */
+.login-card { border: 1px solid rgba(255, 255, 255, .14); border-radius: 16px; background: rgba(17, 24, 32, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* Avatars et choix */
+.avatar-choice { border-radius: 50%; }
+.view-toggle { border-radius: 50%; }
+
+/* Lien vers les jeux dans la barre du haut */
+.games-link svg { width: 22px; height: 22px; }
+
+/* Thème clair : mêmes formes, sur papier */
+:root:not([data-theme="dark"]) .cta-band .wrap { background: #0a3f8a; }
+
+:root[data-theme="dark"] .footer, :root[data-theme="dark"] .credits, :root[data-theme="dark"] .viewing-note { background: rgba(6, 10, 14, .45); }
+
+/* Carte d'entrée vers les jeux, sur le modèle du défi du jour */
+.games-card {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 18px 16px 16px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  isolation: isolate;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(255, 255, 255, .06) 46px 48px),
+    radial-gradient(120% 140% at 100% 0%, #1c69d4 0%, #0a3f8a 55%, #072c62 100%);
+}
+.games-card-tag { justify-self: start; margin-bottom: 6px; padding: 4px 8px; border-radius: 3px; background: #fff; color: #0a3f8a; font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.games-card strong { font-size: 1.375rem; line-height: 1.15; }
+.games-card span { color: #dbe8fb; font-size: .9375rem; }
+.games-card .games-card-go { justify-self: start; margin-top: 10px; padding: 11px 18px; border-radius: var(--radius-button); background: #fff; color: #0a3f8a; font-weight: 700; }
+.games-card:hover .games-card-go { background: #dbe8fb; }

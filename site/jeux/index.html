@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jeux · CarPocket</title>
+<meta name="description" content="Les jeux CarPocket : drag race, sprint, bataille de cartes et quiz avec les voitures de ton deck.">
+<meta name="theme-color" content="#1a2129">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<script>
+  // Le mot de passe ne doit jamais passer par une page en http.
+  if (location.protocol === "http:" && location.hostname === "carpocket.inzight.fr") location.replace("https://carpocket.inzight.fr" + location.pathname + location.hash);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#1a2129;--deep:#0b0f13;--action:#1c69d4;--light:#7fb2f5;--paper:#fff;--stock:#f4f5f3;--ink:#1a2129;--soft:#5b6670;--mist:#a7b1bb;--go:#35d07f;--red:#ff5e7e;--sans:Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}
+body{margin:0;min-height:100vh;color:var(--paper);font:300 16px/1.5 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent;background:radial-gradient(120vmax 90vmax at 50% 30%,#33475c 0%,#1a2129 46%,var(--deep) 100%) fixed}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--light);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 24px}
+.btn{display:block;width:100%;min-height:52px;font-weight:700;font-size:1rem;background:var(--action);color:#fff}
+.btn.alt{background:none;border:1px solid rgba(255,255,255,.35)}
+.line{margin:0;color:var(--mist);font-size:.9375rem}
+.line strong{display:block;color:var(--paper);font-weight:700;font-size:1.0625rem;margin-bottom:2px}
+/* barre commune à tous les jeux */
+.gbar{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}
+.gquit{min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.3);border-radius:999px;font-weight:700;font-size:.8125rem;white-space:nowrap}
+.gtitle{margin:0;text-align:center;font-weight:700;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gchip{justify-self:end;min-height:32px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:.8125rem;color:var(--mist);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gchip b{color:#fff;font-weight:700}
+.gicon{justify-self:end;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.2)}
+.gicon svg{width:20px;height:20px}
+.gscreen{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));gap:12px;max-width:720px;margin:0 auto}
+/* messages de partie et tons */
+.gmsg{margin:0;font-size:.9375rem;color:var(--mist);line-height:1.4;min-height:3.1em}
+.gmsg strong{display:block;color:#fff;font-size:1.125rem;font-weight:700}
+.win{color:#35d07f!important}.lose{color:#ff5e7e!important}.tie{color:#ffb020!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.cbar{grid-template-columns:auto auto minmax(0,1fr)}
+.cprog{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.cprog i{display:block;height:100%;width:0;background:var(--light);transition:width .4s}
+.coll .btn{border-radius:4px}.coll .btn:disabled{background:#26303a;color:var(--mist)}
+.cnote{margin:0;font-size:.8125rem;color:var(--mist)}#collMsg{color:var(--red)}
+.dnote{margin:4px 0 0;font-size:.8125rem;color:var(--mist)}
+.nr{font-weight:300;color:var(--soft);font-size:.85em}.srow.nr b{font-weight:300;color:var(--soft)}
+a.btn{display:grid;place-items:center;text-decoration:none;border-radius:4px}
+.bpack{width:min(46vw,200px);height:auto;justify-self:center;filter:drop-shadow(0 18px 30px #000);animation:deal .6s backwards}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:8px;font-size:1.125rem}
+.brand svg{width:26px;height:26px}
+.brand b{font-weight:700}
+.todeck{color:var(--mist);font-size:.875rem;text-decoration:none}.brand{color:inherit;text-decoration:none}
+</style>
+<div class="wrap top"><a class="todeck" href="../">‹ Mon deck</a><a class="brand" href="../" aria-label="CarPocket, accueil"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#7fb2f5" d="M32 4 56.2 18 44.1 25 32 18z"/><path fill="#1c69d4" d="M32 4 7.8 18 19.9 25 32 18z"/><path fill="#0653b6" d="M7.8 18V46L19.9 39V25z"/><path fill="#0a3f8a" d="M7.8 46 32 60V46L19.9 39z"/><path fill="#1c69d4" d="M32 60 56.2 46 44.1 39 32 46z"/></svg><span><b>Car</b>Pocket</span></a></div>
+
+<style>
+/* Les cartes, reprises du booster */
+.slot{container-type:inline-size}
+.card{position:relative;display:block;width:100%;aspect-ratio:63/88;text-align:left;border-radius:4.8cqw;transition:transform .3s}
+.face{position:absolute;inset:0;border-radius:4.8cqw;overflow:hidden;display:block}
+.front{background:linear-gradient(150deg,#3b8bf0 0%,#1c69d4 42%,#0a3f8a 100%);padding:3cqw;color:var(--ink)}
+.front-in{display:flex;flex-direction:column;height:100%;border-radius:2.6cqw;overflow:hidden;background:var(--stock)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3cqw;padding:3cqw 4cqw 2.2cqw}
+.mini{width:7.5cqw}.mini svg{display:block;width:100%}
+.maker{display:block;font-size:3.2cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.model{display:block;font-weight:700;font-size:6.8cqw;line-height:1.1;margin-top:.12em}
+.pic{display:block;margin-inline:2.5cqw;aspect-ratio:3/2;overflow:hidden;border-radius:1.4cqw;background:#16202a}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:1px;margin:2.5cqw;border-radius:1.4cqw;overflow:hidden;background:#cfd7de}
+.tile{display:flex;flex-direction:column;justify-content:center;padding:1.4cqw 2.8cqw;background:#eceff2}
+.tile i{font-style:normal;font-size:3cqw;color:var(--soft)}
+.tile b{font-weight:700;font-size:4.2cqw;line-height:1.16}
+.credit{display:block;padding:0 4cqw 2.2cqw;font-size:2.4cqw;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{background:#101a24;padding:3.6cqw}
+.back-in{position:relative;display:block;height:100%;border-radius:2.6cqw;border:1px solid rgba(127,178,245,.55);background:repeating-linear-gradient(45deg,rgba(127,178,245,.1) 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,rgba(127,178,245,.1) 0 1px,transparent 1px 9px),radial-gradient(circle at 50% 46%,#24507f 0%,#16263a 46%,#0e1720 100%)}
+.back-logo{position:absolute;left:50%;top:28%;width:30%;transform:translateX(-50%)}.back-logo svg{display:block;width:100%}
+.back-mark{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:8.2cqw}.back-mark b{font-weight:700}
+.back-note{position:absolute;left:8%;right:8%;bottom:9%;text-align:center;font-size:4cqw;color:var(--mist);line-height:1.3}
+</style>
+
+<style>
+#garage .line{margin-bottom:12px}
+.deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px 18px;margin-inline:-16px;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.deck .slot{flex:0 0 min(60vw,240px);scroll-snap-align:center}
+.deck .card{box-shadow:0 18px 30px -12px #000}
+.deck .card[aria-pressed=true]{transform:translateY(-6px);outline:2px solid var(--light);outline-offset:4px}
+.pick{font-size:.8125rem;color:var(--mist);margin-top:12px;text-align:center}
+.pick em{display:block;font-style:normal}
+.deck .card[aria-pressed=true]+.pick{color:var(--light);font-weight:700}
+.how{display:grid;border-block:1px solid rgba(255,255,255,.16);margin:8px 0 20px}
+.how div+div{border-top:1px solid rgba(255,255,255,.16)}
+.how div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;font-size:.9375rem;color:var(--mist)}
+.how b{color:var(--paper);font-weight:700}
+.foot{font-size:.8125rem;color:var(--mist);margin:14px 0 0}
+</style>
+<style>
+#home{display:grid;gap:18px;padding-bottom:28px}
+.hero{display:grid;gap:12px;padding-top:2px}
+.hero h1{margin:0;font-size:2rem;font-weight:700;line-height:1.05}
+.hero p{margin:0;color:var(--mist);font-size:.9375rem}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid rgba(255,255,255,.16)}
+.stats div{padding:10px 0}.stats div+div{border-left:1px solid rgba(255,255,255,.16);padding-left:12px}
+.stats b{display:block;font-weight:700;font-size:1.375rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.stats span{font-size:.75rem;color:var(--mist)}
+/* défi du jour */
+.daily{position:relative;display:grid;align-content:end;min-height:178px;padding:16px;border-radius:14px;overflow:hidden;background:#0a3f8a;isolation:isolate}
+.daily img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.daily::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,30,60,.15) 0%,rgba(8,20,40,.55) 45%,rgba(5,12,24,.94) 100%)}
+.daily i{justify-self:start;font-style:normal;font-size:.6875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:#1c69d4;color:#fff;padding:4px 8px;border-radius:3px;margin-bottom:8px}
+.daily.done i{background:#13824a}
+.daily b{display:block;font-weight:700;font-size:1.375rem;line-height:1.15}
+.daily span{display:block;font-size:.875rem;color:#dbe8fb;margin-top:2px}
+.daily button{justify-self:start;margin-top:12px;min-height:44px;padding:0 18px;background:#fff;color:#0a3f8a;font-weight:700;font-size:.9375rem;border-radius:3px}
+/* tuiles de jeux */
+.sect{display:grid;gap:10px}
+.coll{display:grid;gap:12px;padding:12px;background:#111820;border:1px solid rgba(255,255,255,.12);border-radius:14px}
+.cgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cmini{position:relative;aspect-ratio:63/88;border-radius:6px;overflow:hidden;background:#101a24;border:1.5px solid #1c69d4}
+.cmini .im{height:46%;overflow:hidden;background:#16202a}.cmini .im img,.cmini .im svg{width:100%;height:100%;object-fit:cover;display:block}
+.cmini b{display:block;padding:3px 4px 0;font-size:.5625rem;line-height:1.15;font-weight:700;color:var(--ink);background:var(--stock);height:54%}
+.cmini em{position:absolute;right:3px;top:3px;font-style:normal;font-size:.5625rem;font-weight:700;background:#0b0f13;color:#fff;border-radius:3px;padding:0 3px}
+.cmini.no{border-color:rgba(255,255,255,.15);background:repeating-linear-gradient(45deg,#14243a 0 4px,#101a24 4px 8px)}
+.cmini.no::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;color:#5b6670;font-weight:700}
+.r-Rare{border-color:#3d8bfd}.r-Épique{border-color:#b05cff}.r-Légendaire{border-color:#f2b705}
+.cbar{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:16px;align-items:center}
+.cbar b{display:block;font-weight:700;font-size:1.125rem;font-variant-numeric:tabular-nums}.cbar span{font-size:.75rem;color:var(--mist)}
+.cbar .btn{min-height:46px;font-size:.875rem;border-radius:4px}
+.cbar .btn:disabled{background:#26303a;color:var(--mist)}
+.sect h2{margin:0;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mist)}
+.gtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gtile{display:grid;grid-template-rows:auto 1fr;text-align:left;background:#111820;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;transition:transform .12s,border-color .12s}
+.gtile:active{transform:scale(.98)}
+.gtile:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+.gtile.wide{grid-column:1/-1;grid-template-columns:44% 1fr;grid-template-rows:1fr}
+.gtile svg{display:block;width:100%;height:auto}
+.gtile .tx{padding:10px 12px 12px;display:grid;align-content:start;gap:2px}
+.gtile b{font-weight:700;font-size:1.0625rem}
+.gtile small{font-size:.8125rem;color:var(--mist);line-height:1.3}
+.gtile em{font-style:normal;font-size:.75rem;color:var(--light);font-weight:700;margin-top:4px}
+/* écran de préparation */
+#setup{display:grid;gap:16px;padding-top:max(6px,env(safe-area-inset-top))}
+.shero{display:grid;grid-template-columns:42% minmax(0,1fr);gap:14px;align-items:center}
+.sart{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}.sart svg{display:block;width:100%;height:auto}
+.stx p{margin:0 0 8px;font-size:.9375rem;line-height:1.4}
+.schips{display:flex;flex-wrap:wrap;gap:6px}
+.schips span{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:.75rem;color:var(--mist)}
+.schips span b{color:#fff;font-weight:700}
+.ssub{margin:0 0 8px;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mist)}
+.carlist{display:grid;gap:8px}
+.carrow{display:grid;grid-template-columns:72px minmax(0,1fr) 22px;gap:12px;align-items:center;padding:8px 12px 8px 8px;text-align:left;background:#111820;border:1.5px solid rgba(255,255,255,.12);border-radius:12px;transition:border-color .12s,background .12s}
+.carrow img{width:72px;height:50px;object-fit:cover;border-radius:6px;display:block;background:#16202a}
+.carrow .nm{display:block;font-weight:700;font-size:.9375rem;line-height:1.2}
+.carrow .cmk{position:static;display:block;font-size:.6875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mist)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;margin-top:5px;font-size:.6875rem;color:var(--mist)}
+.bars s{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);text-decoration:none;overflow:hidden}.bars s i{display:block;height:100%;background:var(--light)}
+.carrow .rec{display:block;margin-top:5px;font-size:.75rem;color:var(--light);font-weight:700}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center}
+.carrow[aria-checked=true]{border-color:var(--light);background:#132338}
+.carrow[aria-checked=true] .radio{border-color:var(--light)}.carrow[aria-checked=true] .radio::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--light)}
+.carrow.lock{opacity:.55;cursor:not-allowed}
+.carrow.lock .lk{width:72px;height:50px;border-radius:6px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#17263a 0 4px,#101a24 4px 8px);color:var(--mist)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:st}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;font-size:.875rem;color:var(--mist);line-height:1.4}
+.steps li::before{counter-increment:st;content:counter(st);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#1c69d4;color:#fff;font-weight:700;font-size:.8125rem}
+.steps b{color:#fff;font-weight:700}
+.cta{position:sticky;bottom:0;margin:0 -16px;padding:14px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(rgba(11,15,19,0),#0b0f13 35%)}
+.cta .btn{min-height:56px;font-size:1.0625rem;border-radius:4px}
+.sback{justify-self:start}
+#setup h1{margin:0;font-size:1.75rem;font-weight:700}
+#setup .line{margin:0}
+</style>
+<main id="garage" class="wrap">
+  <div id="home">
+    <div class="hero">
+      <h1>Jeux</h1>
+      <p>Défie le chrono, les autres et ta culture auto.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="daily" id="daily"></div>
+    <div class="sect"><h2>Boosters à gagner</h2>
+      <div class="coll"><div class="cbar"><div><b id="cCoins">0</b><span>pièces</span></div><div><b id="cLeft">2/2</b><span>restants aujourd'hui</span></div><div class="cprog" aria-hidden="true"><i id="cFill"></i></div></div>
+        <button class="btn" id="openBooster" disabled>Chargement…</button>
+        <p class="cnote" id="collMsg" hidden></p>
+        <p class="cnote">300 pièces pour un booster de 3 voitures, 2 boosters par jour au plus. Il t'attend ensuite dans ton deck.</p></div>
+    </div>
+    <div class="sect"><h2>Courses</h2>
+      <div class="gtiles" id="modes">
+        <button class="gtile" data-m="drag"><svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#1d2329"/><rect x="40" width="80" height="96" fill="#5c6269"/><rect x="40" y="0" width="80" height="40" fill="#2b3036"/><g fill="#0a0a0c" opacity=".55"><rect x="52" width="5" height="96"/><rect x="66" width="5" height="96"/><rect x="89" width="5" height="96"/><rect x="103" width="5" height="96"/></g><rect x="79" width="2" height="96" fill="#e9ebee"/><rect x="40" width="2" height="96" fill="#e7b416"/><rect x="118" width="2" height="96" fill="#e7b416"/><rect x="40" y="70" width="80" height="2" fill="#fff"/><rect x="52" y="34" width="20" height="34" rx="5" fill="#c9cfd6"/><rect x="55" y="42" width="14" height="10" rx="2" fill="#22364a"/><rect x="88" y="22" width="20" height="36" rx="5" fill="#1c69d4"/><rect x="91" y="30" width="14" height="10" rx="2" fill="#22364a"/><path d="M88 22l-6-18h32l-6 18z" fill="#fff4dc" opacity=".25"/><g><circle cx="80" cy="80" r="3.5" fill="#35d07f"/><circle cx="80" cy="89" r="3.5" fill="#35d07f"/></g><g fill="#2a323b"><rect x="4" width="30" height="96"/></g><g fill="#7fb2f5"><circle cx="12" cy="10" r="2"/><circle cx="22" cy="18" r="2"/><circle cx="14" cy="34" r="2"/><circle cx="26" cy="46" r="2"/><circle cx="10" cy="60" r="2"/><circle cx="24" cy="74" r="2"/><circle cx="16" cy="88" r="2"/></g></svg><span class="tx"><b>Drag race</b><small>402 m, levier séquentiel</small><em id="recDrag"></em></span></button>
+        <button class="gtile" data-m="sprint"><svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#18211c"/><path d="M-10 84 C40 84 40 20 90 20 S150 60 170 40" fill="none" stroke="#2b3036" stroke-width="26"/><path d="M-10 84 C40 84 40 20 90 20 S150 60 170 40" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 6"/><path d="M-10 70 C30 70 30 8 90 8" fill="none" stroke="#c8202f" stroke-width="4" stroke-dasharray="5 5"/><path d="M-10 70 C30 70 30 8 90 8" fill="none" stroke="#e9ebee" stroke-width="4" stroke-dasharray="5 5" stroke-dashoffset="5"/><g transform="translate(70 26) rotate(-18)"><rect x="-10" y="-5" width="20" height="10" rx="3" fill="#1c69d4"/><rect x="-1" y="-4" width="6" height="8" rx="1.5" fill="#22364a"/></g><g fill="#d9dee3"><circle cx="130" cy="80" r="2.5"/><circle cx="138" cy="84" r="2.5"/><circle cx="146" cy="79" r="2.5"/><circle cx="122" cy="86" r="2.5"/></g><circle cx="132" cy="14" r="11" fill="#fff" stroke="#d8232f" stroke-width="3.5"/><text x="132" y="18" font-size="10" font-weight="700" text-anchor="middle" fill="#111" font-family="Inter,sans-serif">80</text></svg><span class="tx"><b>Sprint</b><small>1 km de virages</small><em id="recSprint"></em></span></button>
+      </div>
+    </div>
+    <div class="sect"><h2>Cartes et quiz</h2>
+      <div class="gtiles" id="modes2">
+        <button class="gtile wide" data-m="battle"><svg viewBox="0 0 120 110" aria-hidden="true"><rect width="120" height="110" fill="#14243a"/><g transform="translate(46 58) rotate(-14)"><rect x="-22" y="-32" width="44" height="62" rx="4" fill="#101a24" stroke="#7fb2f5"/><path d="M0-12l8 5-4 2.5L0-7z" fill="#7fb2f5"/><path d="M0-12l-8 5 4 2.5L0-7z" fill="#1c69d4"/></g><g transform="translate(74 54) rotate(10)"><rect x="-22" y="-32" width="44" height="62" rx="4" fill="#1c69d4"/><rect x="-19" y="-29" width="38" height="56" rx="2" fill="#f4f5f3"/><rect x="-16" y="-18" width="32" height="18" fill="#24507f"/><g fill="#cfd7de"><rect x="-16" y="4" width="32" height="5"/><rect x="-16" y="11" width="32" height="5"/><rect x="-16" y="18" width="32" height="5"/></g><rect x="-16" y="4" width="32" height="5" fill="#35d07f"/></g></svg><span class="tx"><b>Bataille de cartes</b><small>Ta carte contre celle du rival : la meilleure caractéristique rafle tout.</small><em>Ton deck contre le rival</em></span></button>
+        <button class="gtile" data-m="higher"><svg viewBox="0 0 160 80" aria-hidden="true"><rect width="160" height="80" fill="#1b2430"/><path d="M58 36 80 12l22 24H88v6H72v-6z" fill="#35d07f"/><path d="M58 44 80 68l22-24H88v-6H72v6z" fill="#ff5e7e"/><text x="24" y="46" font-size="12" font-weight="700" fill="#a7b1bb" font-family="Inter,sans-serif">478</text><text x="114" y="46" font-size="12" font-weight="700" fill="#7fb2f5" font-family="Inter,sans-serif">?</text></svg><span class="tx"><b>Plus ou moins</b><small>Enchaîne les bons pronostics</small><em id="recHigher"></em></span></button>
+        <button class="gtile" data-m="chrono"><svg viewBox="0 0 160 80" aria-hidden="true"><rect width="160" height="80" fill="#1b2430"/><path d="M14 46H146" stroke="#5b6670" stroke-width="3"/><g font-family="Inter,sans-serif" font-size="9" font-weight="700" text-anchor="middle"><circle cx="30" cy="46" r="6" fill="#7fb2f5"/><text x="30" y="30" fill="#a7b1bb">1927</text><circle cx="62" cy="46" r="6" fill="#7fb2f5"/><text x="62" y="30" fill="#a7b1bb">1948</text><circle cx="98" cy="46" r="6" fill="#7fb2f5"/><text x="98" y="30" fill="#a7b1bb">1987</text><circle cx="130" cy="46" r="6" fill="#1c69d4" stroke="#fff" stroke-width="2"/><text x="130" y="30" fill="#fff">?</text></g></svg><span class="tx"><b>Chronologie</b><small>Remets les voitures dans l'ordre</small><em id="recChrono"></em></span></button>
+      </div>
+    </div>
+    <p class="foot">Les voitures, leurs valeurs et leurs photos viennent de ton deck et du catalogue CarPocket ; une valeur non renseignée ne joue pas. Accélération, vitesse et adhérence sont des indices de jeu calculés à partir de la puissance et du poids. Pièces et records restent sur cet appareil.</p>
+  </div>
+  <div id="setup" hidden>
+    <div class="gbar"><button class="gquit" id="sBack">‹ Jeux</button><p class="gtitle" id="sTitle"></p><span></span></div>
+    <div class="shero"><div class="sart" id="sArt"></div><div class="stx"><p id="sPitch"></p><div class="schips" id="sChips"></div></div></div>
+    <section id="pickSec"><h2 class="ssub" id="pickLine">Ta voiture</h2><div class="carlist" id="deck" role="radiogroup" aria-label="Choix de la voiture"></div></section>
+    <section><h2 class="ssub">Comment jouer</h2><ol class="steps" id="how"></ol></section>
+    <div class="cta"><button class="btn" id="start">Lancer</button></div>
+  </div>
+</main>
+
+
+<style>
+body.racing{overflow:hidden}
+body.racing .top,body.ingame .top{display:none}
+#race{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));gap:8px}
+.duel{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.who{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center}
+.who img{width:44px;height:30px;object-fit:cover;display:block}
+.who i{display:block;font-style:normal;font-size:.6875rem;color:var(--mist);letter-spacing:.08em;text-transform:uppercase}
+.who b{display:block;font-weight:700;font-size:.875rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who.r{grid-template-columns:minmax(0,1fr) 44px;text-align:right}
+.who.r img{order:2}
+.vs{font-size:.75rem;color:var(--mist)}
+.stage{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;border:1px solid rgba(255,255,255,.16)}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
+.stage.drag .tree{top:auto;bottom:12px}
+.tree{transition:opacity .6s;position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:6px 10px;background:rgba(11,15,19,.8);border:1px solid rgba(255,255,255,.16)}
+.tree i{width:15px;height:15px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35)}
+.tree i.on{background:#fff;border-color:#fff;box-shadow:0 0 14px #fff}
+.tree i.g{background:var(--go);border-color:var(--go);box-shadow:0 0 16px var(--go)}
+.tree i.x{background:var(--red);border-color:var(--red)}
+.msg{position:absolute;left:0;right:0;top:48px;text-align:center;font-weight:700;font-size:1.375rem;text-shadow:0 2px 10px #000;pointer-events:none}
+#rtag{position:absolute;top:50%;font-weight:700;font-size:.8125rem;background:rgba(11,15,19,.75);padding:4px 10px;border:1px solid rgba(255,255,255,.2)}#rtag.r{right:8px}#rtag.l{left:8px}
+#mute svg{width:22px;height:22px}#mute .x{display:none}#mute.off .x{display:inline}#mute.off .w{display:none}
+#ghostTag{position:absolute;left:8px;top:8px;padding:5px 10px;border-radius:999px;background:rgba(6,10,14,.78);border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.stage.drag #ghostTag{top:auto;bottom:12px}
+#fade{position:absolute;inset:0;background:#0b0f13;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1}
+#dhud{position:absolute;left:50%;top:10px;width:max-content;max-width:calc(100% - 16px);transform:translateX(-50%);display:grid;justify-items:center;gap:6px;padding:8px 14px;background:rgba(6,10,14,.75);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);border-radius:14px;pointer-events:none}
+#leds{display:flex;gap:5px}
+#leds i{width:clamp(14px,4.2vw,20px);height:clamp(14px,4.2vw,20px);border-radius:50%;background:#1d242c;box-shadow:inset 0 1px 2px #000}
+#leds i.on:nth-child(-n+4){background:#35d07f;box-shadow:0 0 10px #35d07f}
+#leds i.on:nth-child(n+5):nth-child(-n+7){background:#ffb020;box-shadow:0 0 10px #ffb020}
+#leds i.on:nth-child(n+8){background:#ff3b4f;box-shadow:0 0 10px #ff3b4f}
+#leds.shift i{background:#3d8bff!important;box-shadow:0 0 14px #3d8bff!important;animation:blink .18s steps(2,jump-none) infinite}
+#leds.lim i{background:#ff3b4f!important;animation:blink .1s steps(2,jump-none) infinite}
+.dread{display:flex;align-items:baseline;gap:14px;white-space:nowrap;color:var(--mist);font-size:.75rem;font-variant-numeric:tabular-nums}
+.dread>b{font-weight:700;font-size:1.9rem;line-height:1;color:#fff}
+.dread span b{font-weight:700;font-size:1.25rem;color:#fff}
+.shifter{position:relative;display:grid;justify-items:center;gap:6px;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.shifter.off{opacity:.5}
+.gate{position:relative;width:76px;height:clamp(96px,15dvh,132px);border-radius:16px;background:repeating-linear-gradient(45deg,#14191e 0 3px,#0f1317 3px 6px);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 3px 10px #000}
+.gate::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;width:10px;transform:translateX(-50%);border-radius:5px;background:#030405;box-shadow:inset 0 1px 3px #000}
+.mk{position:absolute;left:8px;font-weight:700;font-size:1rem;color:var(--mist)}.m1{top:6px}.m2{bottom:6px;color:#fff}
+.knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:46% 46% 50% 50%;display:grid;place-items:center;background:radial-gradient(circle at 36% 28%,#56606a,#1a1f24 55%,#050607);box-shadow:0 8px 12px rgba(0,0,0,.65),inset 0 1px 1px rgba(255,255,255,.3);color:#fff;font-weight:700;font-size:1.05rem;transition:transform .08s ease-out}
+.knob.up{transform:translateY(26px)}.knob.dn{transform:translateY(-26px)}
+.shifter b{font-weight:700;font-size:.875rem;margin-top:4px}
+#hud{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;pointer-events:none}
+.hrow{display:flex;align-items:center;gap:12px;padding:6px 16px 6px 8px;background:rgba(6,10,14,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);border-radius:999px}
+.curve{display:grid;justify-items:center;gap:1px;color:#ffb020;font-weight:700;font-size:.6875rem;line-height:1}
+.curve svg{width:34px;height:30px}
+.limit{width:44px;height:44px;border-radius:50%;background:#fff;border:5px solid #d8232f;display:grid;place-items:center;color:#111;font-weight:700;font-size:1.0625rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.limit.over{animation:blink .5s steps(2,jump-none) infinite;box-shadow:0 0 0 3px rgba(216,35,47,.5)}
+.spd{display:grid;justify-items:end;line-height:1}
+.spd b{font-weight:700;font-size:1.75rem;font-variant-numeric:tabular-nums;color:#fff;transition:color .15s}
+.spd span{font-size:.625rem;color:var(--mist);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.spd.warn b{color:#ffb020}.spd.over b{color:#ff4d5e}
+.fcw{display:flex;align-items:center;gap:8px;background:#d8232f;color:#fff;font-weight:700;font-size:.8125rem;letter-spacing:.14em;padding:5px 14px;border-radius:4px;animation:blink .35s steps(2,jump-none) infinite;box-shadow:0 0 18px rgba(216,35,47,.6)}
+.fcw svg{width:18px;height:18px}
+@keyframes blink{50%{opacity:.3}}
+#kmh.warn{color:#ffb020}
+.dash{flex:none;display:grid;grid-template-columns:clamp(96px,26dvh,150px) minmax(0,1fr);gap:14px;align-items:center}
+.gauge{display:block;width:100%;height:auto}
+.gauge .tick{stroke:#a7b1bb;stroke-width:2}
+.gauge .lbl{fill:#a7b1bb;font:700 13px Inter,sans-serif;text-anchor:middle}
+.read i{display:block;font-style:normal;font-size:.6875rem;color:var(--mist);letter-spacing:.08em;text-transform:uppercase}
+.read b{display:block;font-weight:700;font-size:clamp(1.5rem,5dvh,2.2rem);line-height:1;font-variant-numeric:tabular-nums;margin-bottom:6px}
+#kmh.over{color:var(--red)}
+.read .row{display:flex;gap:18px}
+.prog{display:grid;gap:5px}
+.prog div{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:8px;align-items:center;font-size:.75rem;color:var(--mist)}
+.prog span{display:block;height:3px;background:rgba(255,255,255,.12)}
+.prog s{display:block;height:100%;width:0;text-decoration:none}
+.dmg{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:7px;font-size:.75rem;color:var(--mist)}
+.dmg svg{width:30px;height:15px}.dmg span{display:grid;gap:3px}.dmg i{font-style:normal}
+.dmg s{display:block;height:4px;background:rgba(255,255,255,.12);text-decoration:none}.dmg b{display:block;height:100%;width:100%;background:#35d07f;transition:width .3s}
+.dmg em{font-style:normal;font-weight:700;color:var(--paper);font-variant-numeric:tabular-nums}
+.floor{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:end;padding:10px 26px 6px;background:repeating-linear-gradient(90deg,#0d1115 0 6px,#161b21 6px 8px);border:1px solid rgba(255,255,255,.1);user-select:none;-webkit-user-select:none}
+.pedal{position:relative;display:grid;justify-items:center;gap:6px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.arm{width:10px;height:16px;background:linear-gradient(90deg,#3a434c,#6b7680 50%,#2b3239);margin-bottom:-8px}
+.pad{position:relative;width:100%;border-radius:10px 10px 14px 14px;background:linear-gradient(140deg,#eef1f4 0%,#a9b2bb 35%,#dfe4e8 55%,#7d8791 100%);box-shadow:0 7px 0 #20262c,0 10px 16px rgba(0,0,0,.6),inset 0 1px 0 #fff;transform-origin:50% 0;transition:transform .07s,box-shadow .07s}
+.pad::after{content:"";position:absolute;inset:13% 13%;border-radius:5px;background:repeating-linear-gradient(0deg,#15191d 0 6px,transparent 6px 11px);opacity:.85}
+.left .pad{height:clamp(52px,9dvh,80px);max-width:120px}
+.gas .pad{height:clamp(78px,14dvh,124px);max-width:96px}
+.pedal.on .pad{filter:brightness(.82);transform:perspective(380px) rotateX(40deg) translateY(5px);box-shadow:0 3px 0 #20262c,0 4px 8px rgba(0,0,0,.6),inset 0 1px 0 #fff}
+.pedal b{font-weight:700;font-size:.875rem;margin-top:4px}
+.pedal.off{opacity:.45}
+.pedal:focus-visible .pad{outline:2px solid var(--light);outline-offset:4px}
+.hint{flex:none;min-height:2.5em;margin:0;font-size:.8125rem;line-height:1.25;color:var(--mist);text-align:center}
+</style>
+<main id="race" hidden>
+  <div class="gbar"><button class="gquit" id="raceQuit">‹ Quitter</button><p class="gtitle" id="raceTitle">Drag race</p><button class="gicon" id="mute" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="#ff5e7e" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+  <div class="duel">
+    <div class="who"><img id="meImg" alt=""><span><i>Toi</i><b id="meName"></b></span></div>
+    <span class="vs">contre</span>
+    <div class="who r"><img id="opImg" alt=""><span><i>Rival</i><b id="opName"></b></span></div>
+  </div>
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="tree"><i></i><i></i><i></i><i></i></div>
+    <div class="msg" id="msg"></div>
+    <div id="rtag" hidden></div>
+    <div id="fade"></div>
+    <div id="ghostTag" hidden></div>
+    <div id="dhud" hidden><div id="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="dread"><b id="dGear">N</b><span><b id="dKmh">0</b> km/h</span><span id="dRest">402 m</span></div></div>
+    <div id="hud" hidden>
+      <div class="fcw" id="fcw" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 6.5v7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.5" fill="#fff"/></svg>FREINEZ</div>
+      <div class="hrow">
+        <div class="curve" id="curve" hidden><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 3 37 33H3Z" fill="#ffb020" stroke="#ffb020" stroke-width="3" stroke-linejoin="round"/><path d="M20 8.5 32.5 30h-25Z" fill="#14181c"/><path id="cArrow" d="" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cDist"></span></div>
+        <div class="limit" id="limit" hidden><span id="limNum"></span></div>
+        <div class="spd" id="hspd"><b id="hSpd">0</b><span>km/h</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="dash">
+    <svg class="gauge" viewBox="0 0 200 200" role="img" aria-label="Compte-tours">
+      <circle cx="100" cy="100" r="96" fill="#0b0f13" stroke="#2c3540" stroke-width="3"/>
+      <path id="arcBase" fill="none" stroke="#1f2730" stroke-width="10"/>
+      <path id="arcZone" fill="none" stroke="#1c69d4" stroke-width="10"/>
+      <path id="arcRed" fill="none" stroke="#ff5e7e" stroke-width="10"/>
+      <g id="ticks"></g>
+      <text x="100" y="166" class="lbl" style="font-weight:300;font-size:10px">x1000 tr/min</text>
+      <circle id="slight" cx="100" cy="136" r="7" fill="#1f2730"/>
+      <g id="needle"><path d="M97 100 L100 24 L103 100Z" fill="#ff5e7e"/><circle cx="100" cy="100" r="9" fill="#d9dee3"/></g>
+    </svg>
+    <div class="read">
+      <div class="row"><div><i id="gearLbl">Rapport</i><b id="gear">N</b></div><div><i>km/h</i><b id="kmh">0</b></div></div>
+      <div class="prog">
+        <div>Toi<span><s id="pMe" style="background:var(--light)"></s></span></div>
+        <div>Rival<span><s id="pOp" style="background:var(--mist)"></s></span></div>
+      </div>
+      <div class="dmg" id="dmgRow" hidden><svg viewBox="0 0 32 16" aria-hidden="true"><path id="carIco" style="fill:#35d07f" d="M3 11V8.5L6 7l3.5-4h11L25 7l4 1.5V11h-2.2a2.8 2.8 0 0 0-5.6 0H10.8a2.8 2.8 0 0 0-5.6 0Z"/><circle cx="8" cy="11.5" r="2.2" fill="#a7b1bb"/><circle cx="24" cy="11.5" r="2.2" fill="#a7b1bb"/></svg><span><i>État</i><s><b id="dmgB"></b></s></span><em id="dmgV">100 %</em></div>
+    </div>
+  </div>
+  <div class="floor">
+    <div class="pedal left" id="lp" role="button" tabindex="0"><span class="arm"></span><span class="pad"></span><b id="lpName">Frein</b></div>
+    <div class="shifter" id="shifter" role="button" tabindex="0" aria-label="Levier séquentiel : tirer pour monter un rapport" hidden><span class="gate"><span class="mk m1">−</span><span class="mk m2">+</span><span class="knob" id="knob"><span id="kGear">N</span></span></span><b>Levier séquentiel</b></div>
+    <div class="pedal gas" id="gas" role="button" tabindex="0" aria-label="Accélérateur : maintenir"><span class="arm"></span><span class="pad"></span><b>Accélérateur</b></div>
+  </div>
+  <p class="hint" id="hint"></p>
+</main>
+
+
+
+<style>
+
+.btop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bQuit{min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.3);font-weight:700;font-size:.8125rem}
+#bScore{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:.8125rem;color:var(--mist)}
+#bScore b{font-size:1.25rem;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.bdots{display:flex;gap:3px}.bdots i{width:7px;height:10px;border-radius:2px;background:#5b6670}.bdots i.m{background:var(--light)}
+#bPot{min-height:1em;margin:0;text-align:center;font-size:.75rem;color:#ffb020}
+.btable{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.62fr);gap:12px;align-items:start}
+#bMe .slot,#bAi .slot{container-type:inline-size}
+#bMe .card,#bAi .card{aspect-ratio:auto;box-shadow:0 18px 30px -12px #000}
+#bMe .face,#bAi .face.front{position:relative}
+#bAi .card{min-height:calc(100cqw * 88 / 63)}
+#bAi .face.back{position:absolute}
+.srows{display:grid;gap:1px;margin:2.5cqw;border-radius:1.4cqw;overflow:hidden;background:#cfd7de}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:max(40px,12cqw);padding:0 3.5cqw;background:#eceff2;text-align:left;color:var(--ink);font:inherit}
+.srow i{font-style:normal;font-size:max(12px,4cqw);color:var(--soft)}
+.srow b{font-weight:700;font-size:max(13px,4.6cqw);font-variant-numeric:tabular-nums;white-space:nowrap}
+#bAi .srow{min-height:9cqw}#bAi .srow i{font-size:5cqw}#bAi .srow b{font-size:5.6cqw}
+button.srow{cursor:pointer;transition:background .15s}
+button.srow:active{background:#d4e4f8}
+.srow.win{background:#d8f3e3}.srow.win b{color:#13824a}
+.srow.lose{background:#fde0e4}.srow.lose b{color:#c8202f}
+.srow.tie{background:#fff1cc}
+.flipin{animation:flipin .45s ease-out}
+@keyframes flipin{from{transform:perspective(600px) rotateY(90deg)}to{transform:none}}
+.bvs{font-size:.75rem;color:var(--mist);text-align:center;margin-top:8px}
+#bMsg{margin:0;font-size:.9375rem;color:var(--mist);line-height:1.4;min-height:3.2em}
+#bMsg strong{display:block;color:#fff;font-size:1.125rem}
+#bMsg strong.win{color:#35d07f}#bMsg strong.lose{color:#ff5e7e}#bMsg strong.tie{color:#ffb020}
+.bnote{font-size:.6875rem;color:var(--mist);margin:auto 0 0}
+</style>
+<main id="battle" class="gscreen" hidden>
+  <div class="gbar"><button class="gquit" id="bQuit">‹ Quitter</button><p class="gtitle">Bataille</p><div class="gchip" id="bScore"></div></div>
+  <p id="bPot"></p>
+  <div class="btable"><div id="bMe"></div><div><div id="bAi"></div><p class="bvs" id="bVs">Carte du rival</p></div></div>
+  <p class="gmsg" id="bMsg" aria-live="polite"></p>
+  <button class="btn" id="bNext" hidden>Manche suivante</button>
+  <p class="bnote">Valeurs des fiches CarPocket (Wikipédia et listes de référence), photos Wikimedia Commons. Une valeur non renseignée ne peut pas être choisie.</p>
+</main>
+
+<style>
+
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#mQuit{min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.3);font-weight:700;font-size:.8125rem}
+#mScore{font-size:.875rem;color:var(--mist)}#mScore b{color:#fff;font-weight:700}
+.mq{margin:0;font-size:1.0625rem;line-height:1.4}.mq b{font-weight:700}
+.mpair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.mvs{font-size:.6875rem;color:var(--mist);text-transform:uppercase;letter-spacing:.08em;writing-mode:vertical-rl;transform:rotate(180deg)}
+.mtile{background:var(--stock);color:var(--ink);border-radius:8px;overflow:hidden;border:3px solid #1c69d4}
+.mpic{aspect-ratio:3/2;background:#16202a}.mpic img{width:100%;height:100%;object-fit:cover;display:block}
+.mtxt{padding:8px 10px 10px;display:grid;gap:2px}
+.mtxt span{font-size:.6875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.mtxt b{font-weight:700;font-size:.9375rem;line-height:1.2}
+.mtxt em{font-style:normal;font-weight:700;font-size:1.25rem;color:#0a3f8a;font-variant-numeric:tabular-nums}
+.mtxt em.hid{color:#a7b1bb}.mtxt em.ok{color:#13824a}.mtxt em.ko{color:#c8202f}
+.mtxt em.yr:empty::before{content:"????";color:#a7b1bb}
+.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mres{margin:0;font-weight:700;font-size:1.25rem}.mres.ok{color:#35d07f}.mres.ko{color:#ff5e7e}.mres.mid{color:#ffb020}
+.mend{margin:0;font-size:1rem}.mend b{font-weight:700}
+.mhint{margin:4px 0 0;font-size:.8125rem;color:var(--mist)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mcard{position:relative;padding:0;text-align:left;border-radius:8px}
+.mcard .mtile{transition:border-color .15s,transform .15s}
+.mcard.on .mtile{border-color:#7fb2f5;transform:scale(.97)}
+.mcard.ok .mtile{border-color:#35d07f}.mcard.ko .mtile{border-color:#ff5e7e}
+.mnum{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1c69d4;color:#fff;font-weight:700}
+.mnum:empty{display:none}
+.mnote{font-size:.6875rem;color:var(--mist);margin:auto 0 0}
+</style>
+<main id="mini" class="gscreen" hidden>
+  <div class="gbar"><button class="gquit" id="mQuit">‹ Quitter</button><p class="gtitle" id="mTitle"></p><div class="gchip" id="mScore"></div></div>
+  <div id="mBody" aria-live="polite"></div>
+  <div id="mFoot" hidden><button class="btn" id="mAgain">Rejouer</button></div>
+  <p class="mnote">Valeurs des fiches CarPocket (Wikipédia et listes de référence), photos Wikimedia Commons.</p>
+</main>
+
+<style>
+#booster .bstage{flex:1;display:grid;align-content:center;gap:16px}
+.bcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;perspective:900px}
+.bc{position:relative;aspect-ratio:63/88;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.35,1.25,.5,1);cursor:pointer;animation:deal .5s backwards}
+.bc:nth-child(2){animation-delay:.12s}.bc:nth-child(3){animation-delay:.24s}
+@keyframes deal{from{transform:translateY(60px) scale(.8);opacity:0}}
+.bc.on{transform:rotateY(180deg)}
+.bc>div{position:absolute;inset:0;border-radius:8px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bc .bk{display:grid;place-items:center;background:repeating-linear-gradient(45deg,rgba(127,178,245,.12) 0 1px,transparent 1px 8px),radial-gradient(circle at 50% 45%,#24507f,#0e1720);border:1.5px solid rgba(127,178,245,.6)}
+.bc .bk svg{width:40%}
+.bc .fr{transform:rotateY(180deg);display:grid;grid-template-rows:52% 1fr;background:var(--stock);border:3px solid #1c69d4}
+.bc .fr .im img,.bc .fr .im svg{width:100%;height:100%;object-fit:cover;display:block}
+.bc .fr .t{padding:6px;color:var(--ink);display:grid;align-content:start;gap:2px}
+.bc .fr .t span{font-size:.5625rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.bc .fr .t b{font-size:.8125rem;line-height:1.15}
+.bc .fr .t i{font-style:normal;font-size:.625rem;font-weight:700}
+.bc .tagn{opacity:0;transition:opacity .3s .3s;position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);white-space:nowrap;font-size:.75rem;font-weight:700}
+.bc.on .tagn{opacity:1;transform:translateX(-50%) rotateY(180deg)}
+.btn:disabled{background:#26303a;color:var(--mist);cursor:default}
+</style>
+<main id="booster" class="gscreen" hidden>
+  <div class="gbar"><button class="gquit" id="boQuit">‹ Jeux</button><p class="gtitle">Booster</p><span></span></div>
+  <div class="bstage"><img class="bpack" src="../booster-pack.webp" alt="" width="360" height="520"><p class="gmsg" id="boMsg"></p></div>
+  <div class="acts"><a class="btn" id="boOpen" href="../">L'ouvrir maintenant</a><button class="btn alt" id="boDone">Continuer à jouer</button></div>
+</main>
+<style>
+.rhead{display:grid;justify-items:center;gap:10px;margin-top:8px;text-align:center}
+.rbadge{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:2px solid currentColor}
+.rbadge svg{width:30px;height:30px}
+#result h1{margin:0;font-size:2rem;font-weight:700;line-height:1.1}
+#result #rWhy{text-align:center}
+#result .line{margin-bottom:16px}
+.rows{display:grid;gap:1px;background:rgba(255,255,255,.16);border-block:1px solid rgba(255,255,255,.16);margin-bottom:22px}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:13px 14px;background:rgba(17,24,32,.92)}
+.rows div{background:transparent}
+.rows b{font-weight:700;font-variant-numeric:tabular-nums}
+.rows .hi b{color:var(--light)}
+.reward{display:grid;justify-items:center;gap:14px;margin-bottom:24px}
+.flip{position:relative;width:min(66vw,250px);perspective:1100px}
+.flip .card{transform-style:preserve-3d;transition:transform .8s cubic-bezier(.35,1.25,.5,1)}
+.flip .face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip .front{transform:rotateY(180deg)}
+.flip.on .card{transform:rotateY(180deg)}
+.halo{position:absolute;inset:-25%;background:radial-gradient(closest-side,rgba(127,178,245,.5),transparent);opacity:0;transition:opacity .9s;pointer-events:none}
+.flip.on .halo{opacity:1}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+<main id="result" class="gscreen" hidden>
+  <div class="gbar"><button class="gquit" id="rHome">‹ Accueil</button><p class="gtitle" id="rGame"></p><span></span></div>
+  <div class="rhead"><span class="rbadge" id="rBadge"></span><h1 id="rTitle"></h1></div>
+  <p class="line" id="rWhy"></p>
+  <div class="rows" id="rRows"></div>
+  <div class="reward" id="reward" hidden></div>
+  <div class="acts"><button class="btn" id="again">Rejouer</button><button class="btn alt" id="back">Accueil</button></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="game.js?v=__VERSION__"></script>
+<script type="module" src="battle.js?v=__VERSION__"></script>
+<script type="module" src="minigames.js?v=__VERSION__"></script>
+</body>
+</html>
