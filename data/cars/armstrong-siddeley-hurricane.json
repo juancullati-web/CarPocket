@@ -1,0 +1,62 @@
+{
+  "slug": "armstrong-siddeley-hurricane",
+  "name": "Armstrong Siddeley Hurricane",
+  "brand": "Armstrong Siddeley",
+  "variant": null,
+  "example": false,
+  "added": "2026-12-13T23:04:38+00:00",
+  "updated": "2026-12-13T23:04:38+00:00",
+  "summary": "The Armstrong Siddeley Hurricane is a two-door, four-seat drophead coupé automobile produced by the British company of Armstrong Siddeley from 1946 until 1953. It was based on the Armstrong Siddeley Lancaster saloon. The chassis featured independent front suspension using torsion bars and a live rear axle with leaf springs. A Girling hydro-mechanical braking system was fitted, with the front drums hydraulically operated while those at the rear used rod and cable. Early models of the Hurricane were fitted with a 70 bhp 1991 cc six-cylinder, overhead-valve engine, carried over from the pre-war 16 hp model but beginning in 1949 this was enlarged to a 75 bhp 2309 cc by increasing the cylinder bore from 65 to 70 mm. There was a choice of 4-speed synchromesh or pre-selector gearbox. The four-seat, two-door body was made of steel and aluminum panel fitted over a wood and aluminum frame.",
+  "summary_lang": "en",
+  "summary_url": "https://en.wikipedia.org/wiki/Armstrong_Siddeley_Hurricane",
+  "wikipedia_title": "Armstrong Siddeley Hurricane",
+  "specs": {
+    "engine": {
+      "value": "1991 or 2309 cc Straight-6",
+      "from_text": false
+    },
+    "transmission": {
+      "value": "Manuelle 4 rapports",
+      "from_text": false
+    },
+    "body": {
+      "value": "Four seat drophead coupé",
+      "from_text": false
+    },
+    "production": {
+      "value": "1946–1953 · 2606 made",
+      "from_text": false
+    },
+    "length": {
+      "value": "4775 mm",
+      "from_text": false
+    },
+    "width": {
+      "value": "1727 mm",
+      "from_text": false
+    },
+    "height": {
+      "value": "1549 mm",
+      "from_text": false
+    },
+    "wheelbase": {
+      "value": "2921 mm",
+      "from_text": false
+    },
+    "power": {
+      "value": "70 bhp",
+      "from_text": true
+    }
+  },
+  "overrides": {},
+  "photos": [
+    {
+      "file": "photos/armstrong-siddeley-hurricane/1.jpg",
+      "thumb": "photos/armstrong-siddeley-hurricane/1-thumb.jpg",
+      "author": "Charles01",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Armstrong-Siddeley_Hurricane_16_1991cc_Aug_1951.JPG"
+    }
+  ]
+}
