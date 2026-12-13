@@ -43,7 +43,7 @@ const byId=id=>CARS.find(c=>c.id===id)||DATA.cards.find(c=>c.id===id);
 const full=c=>c.name;
 let S={best:{},bestS:{},sel:DATA.racers[0]?DATA.racers[0].id:null,mode:'drag'};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')S=Object.assign(S,s)}catch(e){}
-S.bestS=S.bestS||{};S.ghost=S.ghost||{};S.coins=S.coins||0;S.mode=['sprint','battle','higher','chrono'].includes(S.mode)?S.mode:'drag';S.daily=S.daily||{};
+S.bestS=S.bestS||{};S.ghost=S.ghost||{};delete S.coins;S.mode=['sprint','battle','higher','chrono'].includes(S.mode)?S.mode:'drag';S.daily=S.daily||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const isSprint=()=>S.mode==='sprint';
@@ -130,45 +130,58 @@ $('sBack').addEventListener('click',goHome);
    Les pièces restent dans ce navigateur. Le booster, lui, est tiré par le serveur CarPocket,
    2 par jour au plus : c'est cette limite qui protège la collection, pas le compteur de pièces. */
 const BOOST=300;
+/* Le solde vient du serveur : le navigateur ne fait que l'afficher. */
+let COINS=0;
+const coinsText=()=>String(COINS);
+/* Chaque partie est ouverte auprès du serveur, qui en comptera les pièces à la fin. */
+let SESSION=null;
+window.gameStart=key=>{SESSION=server('game-start',{game:key}).then(a=>a.session).catch(()=>null)};
+async function credit(asked){
+  const pending=SESSION;SESSION=null;
+  const id=pending&&await pending;
+  if(!id)return {granted:0,reason:'offline'};
+  try{const a=await server('game-finish',{session:id,coins:asked});COINS=a.coins;return a}
+  catch(e){if(e.body&&e.body.coins!=null)COINS=e.body.coins;return {granted:0,reason:'counted'}}
+}
 let EARN={today:0,limit:2,enabled:null,busy:false};
 async function boosterState(){
-  try{const a=await server('booster-current');EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
+  try{const [a,w]=await Promise.all([server('booster-current'),server('wallet')]);COINS=w.coins||0;EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
   catch(e){EARN.enabled=null}
   $('discoveries-link').hidden=!EARN.enabled;
   renderColl();
 }
 function renderColl(){
-  const left=Math.max(0,EARN.limit-EARN.today),pct=Math.min(100,S.coins/BOOST*100);
-  $('cCoins').textContent=S.coins;$('cLeft').textContent=`${left}/${EARN.limit}`;$('cFill').style.width=pct+'%';
+  const left=Math.max(0,EARN.limit-EARN.today),pct=Math.min(100,COINS/BOOST*100);
+  $('cCoins').textContent=coinsText();$('cLeft').textContent=`${left}/${EARN.limit}`;$('cFill').style.width=pct+'%';
   const b=$('openBooster');
   if(EARN.enabled===false){b.disabled=true;b.textContent='Boosters pas encore ouverts sur ton compte';return}
   if(EARN.enabled===null){b.disabled=true;b.textContent='Boosters injoignables pour le moment';return}
   if(!left){b.disabled=true;b.textContent='Reviens demain pour 2 nouveaux boosters';return}
-  b.disabled=S.coins<BOOST||EARN.busy;
-  b.textContent=EARN.busy?'Tirage en cours…':S.coins>=BOOST?`Échanger ${BOOST} pièces contre un booster`:`Booster : encore ${BOOST-S.coins} pièces`;
+  b.disabled=COINS<BOOST||EARN.busy;
+  b.textContent=EARN.busy?'Tirage en cours…':COINS>=BOOST?`Échanger ${BOOST} pièces contre un booster`:`Booster : encore ${BOOST-COINS} pièces`;
 }
 async function earnBooster(){
-  if(S.coins<BOOST||EARN.busy)return;
+  if(COINS<BOOST||EARN.busy)return;
   EARN.busy=true;renderColl();
   try{
     const a=await server('booster-earn');
-    S.coins-=BOOST;save();EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit;
+    COINS=a.coins;EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit;
     $('boMsg').innerHTML=`<strong>Booster gagné !</strong>3 voitures à découvrir t'attendent dans ton deck.`;
     show('booster');
   }catch(e){
-    if(e.body&&e.body.earned_today!=null)EARN.today=e.body.earned_today;
+    if(e.body&&e.body.earned_today!=null)EARN.today=e.body.earned_today;if(e.body&&e.body.coins!=null)COINS=e.body.coins;
     $('collMsg').textContent=e.message;$('collMsg').hidden=false;
   }
   EARN.busy=false;renderColl();renderHome();
 }
 $('openBooster').addEventListener('click',earnBooster);
 $('boQuit').addEventListener('click',()=>window.showScreen('garage'));$('boDone').addEventListener('click',()=>window.showScreen('garage'));
-window.CPS={get coins(){return S.coins}};
+window.CPS={get coins(){return COINS}};
 function renderHome(){
   renderColl();$('collMsg').hidden=true;
   const mb=window.Mini?window.Mini.best():{best:0,chrono:0};
   const bd=Object.values(S.best),bs=Object.values(S.bestS),done=Object.keys(S.daily).length;
-  $('stats').innerHTML=`<div><b>${S.coins}</b><span>pièces</span></div><div><b>${DATA.racers.length}</b><span>voiture${DATA.racers.length>1?'s':''} prête${DATA.racers.length>1?'s':''} à courir</span></div><div><b>${done}</b><span>défi${done>1?'s':''} réussi${done>1?'s':''}</span></div>`;
+  $('stats').innerHTML=`<div><b>${coinsText()}</b><span>pièces</span></div><div><b>${DATA.racers.length}</b><span>voiture${DATA.racers.length>1?'s':''} prête${DATA.racers.length>1?'s':''} à courir</span></div><div><b>${done}</b><span>défi${done>1?'s':''} réussi${done>1?'s':''}</span></div>`;
   $('recDrag').textContent=bd.length?`Record ${Math.min(...bd).toFixed(2)} s`:'Pas encore de record';
   $('recSprint').textContent=bs.length?`Record ${Math.min(...bs).toFixed(2)} s`:'Pas encore de record';
   $('recHigher').textContent=`Record : ${mb.best} d'affilée`;
@@ -833,6 +846,7 @@ async function startRace(){
   const op=mk(pool[Math.floor(Math.random()*pool.length)]);
   me.lane=sprint?2.1:2.2;op.lane=sprint?-2.1:-2.2;op.react=.17+Math.random()*.2;op.target=.86+Math.random()*.11;op.skill=.9+Math.random()*.08;op.gas=true;
   const gkey=(sprint?'s:':'d:')+me.car.id;
+  window.gameStart(ch?'daily':sprint?'sprint':'drag');
   R={gkey,ghost:S.ghost[gkey]||null,rec:[0],challenge:ch,me,op,sprint,t:0,phase:'stage',green:2+Math.random()*1.1,msg:'',msgT:0,end:null,goal:sprint?END:DIST};
   $('raceTitle').textContent=ch?'Défi du jour':sprint?'Sprint':'Drag race';
   $('meName').textContent=full(me.car);$('meImg').src=me.car.photo;
@@ -1148,8 +1162,12 @@ function showResult(o){
   $('rBadge').className='rbadge '+o.tone;$('rBadge').innerHTML=ICON[o.tone];
   $('rTitle').textContent=o.title;$('rTitle').className=o.tone;
   $('rWhy').textContent=o.why||'';
-  const rr=(o.rows||[]).slice();if(o.coins>0){S.coins+=o.coins;save();rr.push(['Pièces gagnées','+'+o.coins,1])}
-  $('rRows').innerHTML=rr.map(r=>`<div${r[2]?' class="hi"':''}><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  const rr=(o.rows||[]).slice();rr.push(['Pièces gagnées',o.coins>0?'Comptage…':'0',o.coins>0?1:0]);
+  $('rRows').innerHTML=rr.map((r,i)=>`<div${r[2]?' class="hi"':''}><span>${r[0]}</span><b${i===rr.length-1?' id="rCoins"':''}>${r[1]}</b></div>`).join('');
+  // Le serveur compte les pièces : il refuse une partie trop courte ou au-delà des plafonds.
+  credit(o.coins).then(a=>{const el=$('rCoins');if(!el)return;
+    const why={'too-fast':' (partie trop courte)','daily-cap':' (plafond du jour atteint)',capped:' (plafond du jeu)',offline:' (serveur injoignable)',counted:' (déjà comptée)'}[a.reason]||'';
+    el.textContent=(a.granted>0?'+'+a.granted:'0')+(o.coins>a.granted?why:'');renderHome()});
   if(!o.reward)$('reward').hidden=true;
   $('again').textContent=o.againLabel||'Rejouer';$('back').textContent=o.backLabel||'Accueil';
   show('result');

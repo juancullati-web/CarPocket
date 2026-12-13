@@ -490,3 +490,40 @@ create policy "signaler une fiche" on public.sheet_reports
 drop policy if exists "traiter un signalement" on public.sheet_reports;
 create policy "traiter un signalement" on public.sheet_reports
   for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- Pièces des jeux : tenues par le serveur seul. Une partie est ouverte par « game-start » et close
+-- une seule fois par « game-finish », qui plafonne le gain selon le jeu, la durée et la journée.
+create table if not exists public.wallets (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  coins integer not null default 0 check (coins >= 0),
+  updated_at timestamptz not null default now()
+);
+alter table public.wallets enable row level security;
+revoke all on public.wallets from anon, authenticated;
+grant select on public.wallets to authenticated;
+drop policy if exists "pièces lisibles par leur titulaire" on public.wallets;
+create policy "pièces lisibles par leur titulaire" on public.wallets
+  for select to authenticated using (user_id = (select auth.uid()));
+create table if not exists public.game_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  game text not null check (game in ('drag', 'sprint', 'daily', 'battle', 'higher', 'chrono')),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  coins integer not null default 0 check (coins >= 0)
+);
+create index if not exists game_sessions_user on public.game_sessions (user_id, started_at desc);
+alter table public.game_sessions enable row level security;
+revoke all on public.game_sessions from anon, authenticated;
+-- Ajoute ou retire des pièces d'un coup ; renvoie null si le solde ne suffit pas. Réservé au serveur.
+create or replace function public.wallet_add(p_user uuid, p_delta integer) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare balance integer;
+begin
+  insert into public.wallets (user_id) values (p_user) on conflict (user_id) do nothing;
+  update public.wallets set coins = coins + p_delta, updated_at = now()
+    where user_id = p_user and coins + p_delta >= 0 returning coins into balance;
+  return balance;
+end $$;
+revoke execute on function public.wallet_add(uuid, integer) from public, anon, authenticated;
+grant execute on function public.wallet_add(uuid, integer) to service_role;

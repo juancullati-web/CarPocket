@@ -39,6 +39,7 @@ const back=()=>`<span class="face back"><span class="back-in"><span class="back-
 let B=null;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function start(){
+  window.gameStart('battle');
   // Ton deck en priorité, complété au hasard par le catalogue
   const mine=shuffle(DECK.filter(c=>c.deck)),rest=shuffle(DECK.filter(c=>!c.deck));
   const d=shuffle([...mine.slice(0,5),...rest].slice(0,10));

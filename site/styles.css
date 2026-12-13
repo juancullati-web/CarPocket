@@ -1430,11 +1430,10 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
   text-decoration: none;
   isolation: isolate;
   background:
-    repeating-linear-gradient(90deg, transparent 0 46px, rgba(255, 255, 255, .06) 46px 48px),
     radial-gradient(120% 140% at 100% 0%, #1c69d4 0%, #0a3f8a 55%, #072c62 100%);
 }
-.games-card-tag { justify-self: start; margin-bottom: 6px; padding: 4px 8px; border-radius: 3px; background: #fff; color: #0a3f8a; font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.games-card .games-card-tag { justify-self: start; margin-bottom: 6px; padding: 4px 8px; border-radius: 3px; background: #fff; color: #0a3f8a; font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .games-card strong { font-size: 1.375rem; line-height: 1.15; }
-.games-card span { color: #dbe8fb; font-size: .9375rem; }
+.games-card span { color: #e6efff; font-size: .9375rem; line-height: 1.45; }
 .games-card .games-card-go { justify-self: start; margin-top: 10px; padding: 11px 18px; border-radius: var(--radius-button); background: #fff; color: #0a3f8a; font-weight: 700; }
 .games-card:hover .games-card-go { background: #dbe8fb; }

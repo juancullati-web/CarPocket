@@ -298,8 +298,80 @@ async function boosterCurrent(userId: string): Promise<Answer> {
   return existing ? answer(existing) : { status: 502, body: { error: "Le tirage a échoué." } };
 }
 
-/* Un booster gagné aux jeux, 2 par jour au plus. Les pièces sont comptées par le navigateur ;
-   la limite quotidienne est tenue ici, puis par l'index unique de la base. */
+/* Les pièces des jeux, tenues ici. Le jeu tourne dans le navigateur : le serveur ne peut pas revoir
+   la partie, mais il refuse l'impossible. Une seule partie ouverte à la fois, une durée minimale,
+   un plafond par jeu et par jour : tricher ne fait pas gagner plus vite que jouer. */
+const BOOSTER_PRICE = 300;
+const DAILY_COINS = 1000;
+const GAMES: Record<string, { min: number; max: number }> = {
+  drag: { min: 8, max: 120 },
+  sprint: { min: 35, max: 120 },
+  daily: { min: 8, max: 220 },
+  battle: { min: 20, max: 60 },
+  higher: { min: 2, max: 150 },
+  chrono: { min: 15, max: 60 },
+};
+
+/** Minuit à Paris, en heure universelle. */
+function parisMidnight(): string {
+  const now = new Date();
+  const paris = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+  return new Date(Date.parse(`${parisDay()}T00:00:00Z`) - (paris.getTime() - now.getTime())).toISOString();
+}
+
+async function walletAdd(userId: string, delta: number): Promise<number | null> {
+  const response = await rest("rpc/wallet_add", { method: "POST", body: JSON.stringify({ p_user: userId, p_delta: delta }) });
+  if (!response.ok) return null;
+  const balance = await response.json();
+  return typeof balance === "number" ? balance : null;
+}
+
+async function walletBalance(userId: string): Promise<number> {
+  const response = await rest(`wallets?user_id=eq.${userId}&select=coins`);
+  const [wallet] = response.ok ? await response.json() : [];
+  return wallet?.coins ?? 0;
+}
+
+async function gameStart(userId: string, game: unknown): Promise<Answer> {
+  if (typeof game !== "string" || !GAMES[game]) return { status: 400, body: { error: "Jeu inconnu." } };
+  // Une nouvelle partie ferme la précédente, sans gain : pas de parties menées en parallèle.
+  await rest(`game_sessions?user_id=eq.${userId}&finished_at=is.null`, { method: "PATCH", body: JSON.stringify({ finished_at: new Date().toISOString() }) });
+  const created = await rest("game_sessions?select=id", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ user_id: userId, game }) });
+  if (!created.ok) return { status: 502, body: { error: "La partie n'a pas pu être ouverte." } };
+  return { status: 200, body: { session: (await created.json())[0].id } };
+}
+
+async function gameFinish(userId: string, input: Record<string, unknown>): Promise<Answer> {
+  if (!validId(input.session)) return { status: 400, body: { error: "Partie invalide." } };
+  const asked = Number.isInteger(input.coins) ? Math.max(0, input.coins as number) : 0;
+  const found = await rest(`game_sessions?id=eq.${input.session}&user_id=eq.${userId}&finished_at=is.null&select=game,started_at`);
+  const [session] = found.ok ? await found.json() : [];
+  if (!session) return { status: 409, body: { error: "Cette partie est déjà comptée.", granted: 0, coins: await walletBalance(userId) } };
+  const rule = GAMES[session.game];
+  const seconds = (Date.now() - Date.parse(session.started_at)) / 1000;
+  let cap = seconds < rule.min ? 0 : rule.max;
+  // Plus ou moins : 5 pièces par bonne réponse, et une réponse prend au moins 1,5 seconde.
+  if (session.game === "higher") cap = Math.min(cap, Math.floor(seconds / 1.5) * 5);
+  // Le bonus du défi du jour ne compte qu'une fois par jour.
+  const today = await rest(`game_sessions?user_id=eq.${userId}&finished_at=gte.${parisMidnight()}&select=game,coins`);
+  const rows: { game: string; coins: number }[] = today.ok ? await today.json() : [];
+  if (session.game === "daily" && rows.some((row) => row.game === "daily" && row.coins > GAMES.drag.max)) cap = Math.min(cap, GAMES.drag.max);
+  const earnedToday = rows.reduce((sum, row) => sum + row.coins, 0);
+  const granted = Math.max(0, Math.min(asked, cap, DAILY_COINS - earnedToday));
+  const closed = await rest(`game_sessions?id=eq.${input.session}&user_id=eq.${userId}&finished_at=is.null&select=id`, {
+    method: "PATCH",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ finished_at: new Date().toISOString(), coins: granted }),
+  });
+  // Deux clôtures simultanées : une seule passe.
+  if (!closed.ok || !(await closed.json()).length) return { status: 409, body: { error: "Cette partie est déjà comptée.", granted: 0, coins: await walletBalance(userId) } };
+  const balance = granted ? await walletAdd(userId, granted) : await walletBalance(userId);
+  const reason = granted >= asked ? null : seconds < rule.min ? "too-fast" : earnedToday + granted >= DAILY_COINS ? "daily-cap" : "capped";
+  return { status: 200, body: { granted, coins: balance ?? 0, reason } };
+}
+
+/* Un booster gagné aux jeux : 300 pièces prises sur le solde du serveur, 2 par jour au plus.
+   La limite quotidienne est tenue ici, puis par l'index unique de la base. */
 async function boosterEarn(userId: string): Promise<Answer> {
   if (!(await boosterAccount(userId))) return { status: 403, body: { error: "Les boosters ne sont pas encore ouverts sur ton compte." } };
   const today = await earnedToday(userId);
@@ -307,22 +379,31 @@ async function boosterEarn(userId: string): Promise<Answer> {
   if (today >= EARNED_PER_DAY) return { status: 429, body: { error: "Tu as déjà gagné tes 2 boosters aujourd'hui. Reviens demain !", earned_today: today, earned_limit: EARNED_PER_DAY } };
   const boosters = await pastBoosters(userId);
   if (!boosters) return { status: 502, body: { error: "Les boosters sont injoignables." } };
+  const paid = await walletAdd(userId, -BOOSTER_PRICE);
+  if (paid === null) return { status: 402, body: { error: `Il te faut ${BOOSTER_PRICE} pièces pour un booster.`, coins: await walletBalance(userId) } };
+  const refund = async () => await walletAdd(userId, BOOSTER_PRICE);
   const drawn = await drawTitles(boosters);
-  if (drawn === "unreachable") return { status: 502, body: { error: "Le catalogue est injoignable." } };
-  if (drawn === "empty") return { status: 409, body: { error: "La réserve est vide pour le moment : réessaie un peu plus tard." } };
+  if (drawn === "unreachable") { await refund(); return { status: 502, body: { error: "Le catalogue est injoignable." } }; }
+  if (drawn === "empty") { await refund(); return { status: 409, body: { error: "La réserve est vide pour le moment : réessaie un peu plus tard." } }; }
   const created = await rest(`boosters?select=${BOOSTER_FIELDS}`, {
     method: "POST",
     headers: { Prefer: "return=representation" },
     body: JSON.stringify({ user_id: userId, titles: drawn.titles, seen_again: drawn.again, earned: true, earned_day: parisDay(), earned_slot: today + 1 }),
   });
-  // Deux demandes simultanées visent la même place : la base n'en accepte qu'une.
-  if (!created.ok) return { status: 409, body: { error: "Ce booster vient déjà d'être tiré. Recharge la page.", earned_today: today + 1, earned_limit: EARNED_PER_DAY } };
-  return { status: 200, body: { booster: (await created.json())[0], earned_today: today + 1, earned_limit: EARNED_PER_DAY } };
+  // Deux demandes simultanées visent la même place : la base n'en accepte qu'une, l'autre est remboursée.
+  if (!created.ok) {
+    const coins = await refund();
+    return { status: 409, body: { error: "Ce booster vient déjà d'être tiré. Recharge la page.", earned_today: today + 1, earned_limit: EARNED_PER_DAY, coins } };
+  }
+  return { status: 200, body: { booster: (await created.json())[0], earned_today: today + 1, earned_limit: EARNED_PER_DAY, coins: paid } };
 }
 
 async function memberAction(user: { id: string }, action: string, input: Record<string, unknown>): Promise<Answer | null> {
   if (action === "booster-current") return await boosterCurrent(user.id);
   if (action === "booster-earn") return await boosterEarn(user.id);
+  if (action === "game-start") return await gameStart(user.id, input.game);
+  if (action === "game-finish") return await gameFinish(user.id, input);
+  if (action === "wallet") return { status: 200, body: { coins: await walletBalance(user.id) } };
   if (action === "booster-open") {
     if (!validId(input.id)) return { status: 400, body: { error: "Booster invalide." } };
     const response = await rest(`boosters?id=eq.${input.id}&user_id=eq.${user.id}&opened_at=is.null`, {

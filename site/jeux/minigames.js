@@ -21,6 +21,7 @@ const tile=(c,v,hidden)=>`<div class="mtile"><div class="mpic">${window.CP.pic(c
 /* ---------- Plus ou moins ---------- */
 let P=null;
 function hlStart(){
+  window.gameStart('higher');
   const d=shuffle(POOL.filter(c=>c.known>=2));P={cur:d[0],streak:0,q:null,last:null};
   window.showScreen('mini');hlRound();
 }
@@ -55,7 +56,7 @@ function hlAnswer(a){
 
 /* ---------- Chronologie ---------- */
 let C=null;
-function chStart(){C={round:0,score:0};window.showScreen('mini');chRound()}
+function chStart(){window.gameStart('chrono');C={round:0,score:0};window.showScreen('mini');chRound()}
 function chRound(){
   const ys=new Set();C.cards=shuffle(POOL.filter(c=>c.year)).filter(c=>!ys.has(c.year)&&ys.add(c.year)).slice(0,4);C.picked=[];
   $('mTitle').textContent='Chronologie';
