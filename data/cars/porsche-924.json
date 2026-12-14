@@ -5,7 +5,7 @@
   "variant": null,
   "example": false,
   "added": "2026-11-07T05:45:11+00:00",
-  "updated": "2026-12-14T18:03:33+00:00",
+  "updated": "2026-12-14T18:07:32+00:00",
   "summary": "La Porsche 924 est une automobile construite par le constructeur allemand Porsche à la fin des années 1970. Novatrice sur de nombreux points, cette automobile fut un succès commercial pour Porsche.",
   "summary_lang": "fr",
   "summary_url": "https://fr.wikipedia.org/wiki/Porsche_924",
@@ -61,10 +61,6 @@
     },
     "power": {
       "value": "125 PS",
-      "from_text": true
-    },
-    "zero_100": {
-      "value": "0-60 mph : 6,9 s",
       "from_text": true
     }
   },
