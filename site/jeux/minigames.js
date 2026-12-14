@@ -89,7 +89,7 @@ function chCheck(){
 
 /* ---------- Devine la voiture ----------
    Une photo du catalogue part d'un détail et se dézoome en 8 secondes : plus on répond tôt, plus on marque. */
-const ROUNDS=10,ZOOM_MS=8000;
+const ROUNDS=10,ZOOM_MS=14000;
 let G=null;
 function gStart(){
   window.gameStart('guess');
@@ -122,7 +122,7 @@ function gTick(){
   if(!G||G.locked||!G.t0||$('mini').hidden)return;
   const k=Math.min(1,(performance.now()-G.t0)/ZOOM_MS),img=$('gImg');
   if(!img)return;
-  img.style.transform=`scale(${(1+4*Math.pow(1-k,1.6)).toFixed(3)})`;
+  img.style.transform=`scale(${(1+4*(1-k)).toFixed(3)})`;
   $('gPts').textContent=gPoints();
   if(k<1)requestAnimationFrame(gTick);
 }
