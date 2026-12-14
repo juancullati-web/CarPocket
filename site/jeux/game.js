@@ -131,7 +131,7 @@ $('sBack').addEventListener('click',goHome);
    2 par jour au plus : c'est cette limite qui protège la collection, pas le compteur de pièces. */
 const BOOST=300;
 /* Le solde vient du serveur : le navigateur ne fait que l'afficher. */
-let COINS=0;
+let COINS=0,TODAY=0,DAY_LIMIT=600;
 const coinsText=()=>String(COINS);
 /* Chaque partie est ouverte auprès du serveur, qui en comptera les pièces à la fin. */
 let SESSION=null;
@@ -140,19 +140,23 @@ async function credit(asked){
   const pending=SESSION;SESSION=null;
   const id=pending&&await pending;
   if(!id)return {granted:0,reason:'offline'};
-  try{const a=await server('game-finish',{session:id,coins:asked});COINS=a.coins;return a}
+  try{const a=await server('game-finish',{session:id,coins:asked});COINS=a.coins;if(a.today!=null)TODAY=a.today;if(a.daily_limit)DAY_LIMIT=a.daily_limit;return a}
   catch(e){if(e.body&&e.body.coins!=null)COINS=e.body.coins;return {granted:0,reason:'counted'}}
 }
 let EARN={today:0,limit:2,enabled:null,busy:false};
 async function boosterState(){
-  try{const [a,w]=await Promise.all([server('booster-current'),server('wallet')]);COINS=w.coins||0;EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
+  try{const [a,w]=await Promise.all([server('booster-current'),server('wallet')]);COINS=w.coins||0;if(w.today!=null)TODAY=w.today;if(w.daily_limit)DAY_LIMIT=w.daily_limit;EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
   catch(e){EARN.enabled=null}
   $('discoveries-link').hidden=!EARN.enabled;
   renderColl();
 }
 function renderColl(){
   const left=Math.max(0,EARN.limit-EARN.today),pct=Math.min(100,COINS/BOOST*100);
-  $('cCoins').textContent=coinsText();$('cLeft').textContent=`${left}/${EARN.limit}`;$('cFill').style.width=pct+'%';
+  $('cCoins').textContent=coinsText();
+  // Gain du jour : au plafond, on continue pour le plaisir.
+  const day=$('cDay'),full=TODAY>=DAY_LIMIT;
+  day.innerHTML=full?`<b>Pièces du jour gagnées.</b> Tu peux continuer à jouer pour le plaisir : le compteur repart à minuit.`:`Aujourd'hui : <b>${TODAY} / ${DAY_LIMIT}</b> pièces`;
+  day.classList.toggle('full',full);$('cLeft').textContent=`${left}/${EARN.limit}`;$('cFill').style.width=pct+'%';
   const b=$('openBooster');
   if(EARN.enabled===false){b.disabled=true;b.textContent='Boosters pas encore ouverts sur ton compte';return}
   if(EARN.enabled===null){b.disabled=true;b.textContent='Boosters injoignables pour le moment';return}

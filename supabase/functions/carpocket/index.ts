@@ -302,7 +302,8 @@ async function boosterCurrent(userId: string): Promise<Answer> {
    la partie, mais il refuse l'impossible. Une seule partie ouverte à la fois, une durée minimale,
    un plafond par jeu et par jour : tricher ne fait pas gagner plus vite que jouer. */
 const BOOSTER_PRICE = 300;
-const DAILY_COINS = 1000;
+// Exactement 2 boosters par jour : au-delà, on joue pour le plaisir, sans faire de réserve.
+const DAILY_COINS = 2 * BOOSTER_PRICE;
 const GAMES: Record<string, { min: number; max: number }> = {
   drag: { min: 8, max: 120 },
   sprint: { min: 35, max: 120 },
@@ -332,6 +333,17 @@ async function walletBalance(userId: string): Promise<number> {
   return wallet?.coins ?? 0;
 }
 
+/** Les pièces gagnées aujourd'hui (heure de Paris), parties par parties. */
+async function sessionsToday(userId: string): Promise<{ game: string; coins: number }[]> {
+  const today = await rest(`game_sessions?user_id=eq.${userId}&finished_at=gte.${parisMidnight()}&select=game,coins`);
+  return today.ok ? await today.json() : [];
+}
+
+async function wallet(userId: string): Promise<Answer> {
+  const [coins, rows] = await Promise.all([walletBalance(userId), sessionsToday(userId)]);
+  return { status: 200, body: { coins, today: rows.reduce((sum, row) => sum + row.coins, 0), daily_limit: DAILY_COINS } };
+}
+
 async function gameStart(userId: string, game: unknown): Promise<Answer> {
   if (typeof game !== "string" || !GAMES[game]) return { status: 400, body: { error: "Jeu inconnu." } };
   // Une nouvelle partie ferme la précédente, sans gain : pas de parties menées en parallèle.
@@ -353,8 +365,7 @@ async function gameFinish(userId: string, input: Record<string, unknown>): Promi
   // Plus ou moins : 5 pièces par bonne réponse, et une réponse prend au moins 1,5 seconde.
   if (session.game === "higher") cap = Math.min(cap, Math.floor(seconds / 1.5) * 5);
   // Le bonus du défi du jour ne compte qu'une fois par jour.
-  const today = await rest(`game_sessions?user_id=eq.${userId}&finished_at=gte.${parisMidnight()}&select=game,coins`);
-  const rows: { game: string; coins: number }[] = today.ok ? await today.json() : [];
+  const rows = await sessionsToday(userId);
   if (session.game === "daily" && rows.some((row) => row.game === "daily" && row.coins > GAMES.drag.max)) cap = Math.min(cap, GAMES.drag.max);
   const earnedToday = rows.reduce((sum, row) => sum + row.coins, 0);
   const granted = Math.max(0, Math.min(asked, cap, DAILY_COINS - earnedToday));
@@ -367,7 +378,7 @@ async function gameFinish(userId: string, input: Record<string, unknown>): Promi
   if (!closed.ok || !(await closed.json()).length) return { status: 409, body: { error: "Cette partie est déjà comptée.", granted: 0, coins: await walletBalance(userId) } };
   const balance = granted ? await walletAdd(userId, granted) : await walletBalance(userId);
   const reason = granted >= asked ? null : seconds < rule.min ? "too-fast" : earnedToday + granted >= DAILY_COINS ? "daily-cap" : "capped";
-  return { status: 200, body: { granted, coins: balance ?? 0, reason } };
+  return { status: 200, body: { granted, coins: balance ?? 0, reason, today: earnedToday + granted, daily_limit: DAILY_COINS } };
 }
 
 /* Un booster gagné aux jeux : 300 pièces prises sur le solde du serveur, 2 par jour au plus.
@@ -403,7 +414,7 @@ async function memberAction(user: { id: string }, action: string, input: Record<
   if (action === "booster-earn") return await boosterEarn(user.id);
   if (action === "game-start") return await gameStart(user.id, input.game);
   if (action === "game-finish") return await gameFinish(user.id, input);
-  if (action === "wallet") return { status: 200, body: { coins: await walletBalance(user.id) } };
+  if (action === "wallet") return await wallet(user.id);
   if (action === "booster-open") {
     if (!validId(input.id)) return { status: 400, body: { error: "Booster invalide." } };
     const response = await rest(`boosters?id=eq.${input.id}&user_id=eq.${user.id}&opened_at=is.null`, {

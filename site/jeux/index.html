@@ -49,7 +49,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .cbar{grid-template-columns:auto auto minmax(0,1fr)}
 .cprog{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.cprog i{display:block;height:100%;width:0;background:var(--light);transition:width .4s}
 .coll .btn{border-radius:4px}.coll .btn:disabled{background:#26303a;color:var(--mist)}
-.cnote{margin:0;font-size:.8125rem;color:var(--mist)}#collMsg{color:var(--red)}
+.cnote{margin:0;font-size:.8125rem;color:var(--mist)}.cday{margin:0;font-size:.875rem;color:var(--mist)}.cday b{color:#fff}.cday.full{padding:10px 12px;border-radius:10px;background:rgba(53,208,127,.12);color:#c9f2dc}.cday.full b{color:#35d07f}:root[data-theme="light"] #garage .cday b{color:#1a2129}:root[data-theme="light"] #garage .cday.full{color:#1d6b43}#collMsg{color:var(--red)}
 .dnote{margin:4px 0 0;font-size:.8125rem;color:var(--mist)}
 .nr{font-weight:300;color:var(--soft);font-size:.85em}.srow.nr b{font-weight:300;color:var(--soft)}
 a.btn{display:grid;place-items:center;text-decoration:none;border-radius:4px}
@@ -281,9 +281,10 @@ body.ingame .top-nav{display:none}
     <div class="daily" id="daily"></div>
     <div class="sect"><h2>Boosters à gagner</h2>
       <div class="coll"><div class="cbar"><div><b id="cCoins">0</b><span>pièces</span></div><div><b id="cLeft">2/2</b><span>restants aujourd'hui</span></div><div class="cprog" aria-hidden="true"><i id="cFill"></i></div></div>
+        <p class="cday" id="cDay"></p>
         <button class="btn" id="openBooster" disabled>Chargement…</button>
         <p class="cnote" id="collMsg" hidden></p>
-        <p class="cnote">300 pièces pour un booster de 3 voitures, 2 boosters par jour au plus. Il t'attend ensuite dans ton deck.</p></div>
+        <p class="cnote">300 pièces pour un booster de 3 voitures. Jusqu'à 600 pièces et 2 boosters par jour : il t'attend ensuite dans ton deck.</p></div>
     </div>
     <div class="sect"><h2>Courses</h2>
       <div class="gtiles" id="modes">
