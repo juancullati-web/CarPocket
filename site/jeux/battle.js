@@ -86,7 +86,7 @@ function play(k){
 }
 function end(){
   const win=B.me.length>B.ai.length,draw=B.me.length===B.ai.length,tone=win?'win':draw?'tie':'lose';
-  window.showResult({game:'Bataille de cartes',coins:win?60:draw?20:10,tone,title:win?'Bataille gagnée':draw?'Match nul':'Bataille perdue',
+  window.showResult({game:'Bataille de cartes',coins:win?60:draw?20:10,score:win?{board:'battle',value:1}:null,tone,title:win?'Bataille gagnée':draw?'Match nul':'Bataille perdue',
     why:win?'Tu as raflé le paquet du rival.':draw?'Personne ne prend le dessus cette fois.':'Le rival a pris tes cartes. Retente ta chance !',
     rows:[['Tes cartes',String(B.me.length)],['Cartes du rival',String(B.ai.length)],['Manches jouées',String(B.round)]],
     again:start,back:()=>window.showScreen('garage')});

@@ -1,20 +1,6 @@
 /* Le menu du haut, le même que sur l'accueil : profil, ajout, jeux, amis. */
-import { DATA, db } from "./data.js";
+import { DATA, db, avatarHtml } from "./data.js";
 const $ = (id) => document.getElementById(id);
-const esc = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-const ALIASES = { "marque:aston": "marque:astonmartin" };
-
-/* Même rendu que l'avatar du site : personnage, objet, logo, ou à défaut l'initiale. */
-function avatarHtml(value, username = "") {
-  const [kind, id] = String(ALIASES[value] || value || "").split(":");
-  const safe = /^[a-z0-9-]+$/i.test(id || "");
-  const initial = `<span class="avatar avatar-initial" aria-hidden="true">${esc(username.charAt(0).toUpperCase())}</span>`;
-  const image = (cls, src) => `<span class="avatar ${cls}" aria-hidden="true"><img src="${src}" alt="" onerror="this.parentNode.outerHTML='${initial.replace(/"/g, "&quot;").replace(/'/g, "\\'")}'"></span>`;
-  if (safe && kind === "perso") return image("avatar-picture", `../avatars/perso/${id}.png`);
-  if (safe && kind === "emoji") return image("avatar-picture", `../avatars/emoji/${id}.png`);
-  if (safe && kind === "marque") return image("avatar-logo", `../avatars/marques/${id}.svg`);
-  return initial;
-}
 const profile = DATA.profile || {};
 const name = profile.username || "";
 const display = name ? name.charAt(0).toUpperCase() + name.slice(1) : "";

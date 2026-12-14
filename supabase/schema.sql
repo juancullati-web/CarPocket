@@ -560,3 +560,48 @@ revoke execute on function public.deck_items_daily_limit() from public, anon, au
 drop trigger if exists deck_items_daily_limit on public.deck_items;
 create trigger deck_items_daily_limit before insert on public.deck_items
   for each row execute function public.deck_items_daily_limit();
+
+-- Classements entre amis : un meilleur résultat par compte et par épreuve, écrit par le serveur seul
+-- à la clôture d'une partie (game-finish). Lisible comme une collection : par soi, l'admin, ou si partagée.
+create table if not exists public.game_records (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  board text not null check (board in ('drag', 'sprint', 'higher', 'chrono', 'battle')),
+  best numeric not null check (best >= 0),
+  car text check (car is null or car ~ '^[a-z0-9-]{1,120}$'),
+  achieved_at timestamptz not null default now(),
+  primary key (user_id, board)
+);
+alter table public.game_records enable row level security;
+revoke all on public.game_records from anon, authenticated;
+grant select on public.game_records to authenticated;
+drop policy if exists "records lisibles si partagés" on public.game_records;
+create policy "records lisibles si partagés" on public.game_records
+  for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or (select public.is_admin())
+    or exists (select 1 from public.profiles p where p.id = game_records.user_id and p.shared)
+  );
+-- Garde le meilleur : le plus petit temps en course, le plus grand score ailleurs ; la bataille additionne les victoires.
+create or replace function public.game_record(p_user uuid, p_board text, p_value numeric, p_car text) returns numeric
+language plpgsql security definer set search_path = '' as $$
+declare kept numeric;
+begin
+  insert into public.game_records (user_id, board, best, car) values (p_user, p_board, p_value, p_car)
+  on conflict (user_id, board) do update set
+    best = case when p_board = 'battle' then public.game_records.best + excluded.best else excluded.best end,
+    car = case when p_board = 'battle' then null else excluded.car end,
+    achieved_at = now()
+  where p_board = 'battle'
+    or (p_board in ('drag', 'sprint') and excluded.best < public.game_records.best)
+    or (p_board in ('higher', 'chrono') and excluded.best > public.game_records.best);
+  select best into kept from public.game_records where user_id = p_user and board = p_board;
+  return kept;
+end $$;
+revoke execute on function public.game_record(uuid, text, numeric, text) from public, anon, authenticated;
+grant execute on function public.game_record(uuid, text, numeric, text) to service_role;
+-- Taille des collections visibles, pour le classement des collections (les règles de deck_items s'appliquent).
+create or replace view public.collection_sizes with (security_invoker = true) as
+  select user_id, count(*)::integer as cars from public.deck_items group by user_id;
+revoke all on public.collection_sizes from anon;
+grant select on public.collection_sizes to authenticated;

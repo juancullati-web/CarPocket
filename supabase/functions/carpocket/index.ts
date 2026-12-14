@@ -353,6 +353,27 @@ async function gameStart(userId: string, game: unknown): Promise<Answer> {
   return { status: 200, body: { session: (await created.json())[0].id } };
 }
 
+/* Les classements : l'épreuve doit correspondre à la partie ouverte, et le résultat rester possible. */
+const BOARDS: Record<string, string[]> = { drag: ["drag"], sprint: ["sprint"], daily: ["drag", "sprint"], higher: ["higher"], chrono: ["chrono"], battle: ["battle"] };
+
+async function recordScore(userId: string, game: string, seconds: number, score: unknown): Promise<{ board: string; best: number } | null> {
+  if (!score || typeof score !== "object" || seconds < GAMES[game].min) return null;
+  const { board, value, car } = score as Record<string, unknown>;
+  if (typeof board !== "string" || !BOARDS[game]?.includes(board)) return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return null;
+  // Un temps ne peut pas dépasser la durée réelle de la partie, ni descendre sous un plancher.
+  if (board === "drag" && (number < 5 || number > seconds)) return null;
+  if (board === "sprint" && (number < 25 || number > seconds)) return null;
+  if (board === "higher" && (!Number.isInteger(number) || number > Math.floor(seconds / 1.5))) return null;
+  if (board === "chrono" && (!Number.isInteger(number) || number > 20)) return null;
+  if (board === "battle" && number !== 1) return null;
+  const slug = typeof car === "string" && /^[a-z0-9-]{1,120}$/.test(car) && (board === "drag" || board === "sprint") ? car : null;
+  const response = await rest("rpc/game_record", { method: "POST", body: JSON.stringify({ p_user: userId, p_board: board, p_value: Math.round(number * 1000) / 1000, p_car: slug }) });
+  if (!response.ok) return null;
+  return { board, best: Number(await response.json()) };
+}
+
 async function gameFinish(userId: string, input: Record<string, unknown>): Promise<Answer> {
   if (!validId(input.session)) return { status: 400, body: { error: "Partie invalide." } };
   const asked = Number.isInteger(input.coins) ? Math.max(0, input.coins as number) : 0;
@@ -376,9 +397,12 @@ async function gameFinish(userId: string, input: Record<string, unknown>): Promi
   });
   // Deux clôtures simultanées : une seule passe.
   if (!closed.ok || !(await closed.json()).length) return { status: 409, body: { error: "Cette partie est déjà comptée.", granted: 0, coins: await walletBalance(userId) } };
-  const balance = granted ? await walletAdd(userId, granted) : await walletBalance(userId);
+  const [balance, record] = await Promise.all([
+    granted ? walletAdd(userId, granted) : walletBalance(userId),
+    recordScore(userId, session.game, seconds, input.score),
+  ]);
   const reason = granted >= asked ? null : seconds < rule.min ? "too-fast" : earnedToday + granted >= DAILY_COINS ? "daily-cap" : "capped";
-  return { status: 200, body: { granted, coins: balance ?? 0, reason, today: earnedToday + granted, daily_limit: DAILY_COINS } };
+  return { status: 200, body: { granted, coins: balance ?? 0, reason, today: earnedToday + granted, daily_limit: DAILY_COINS, record } };
 }
 
 /* Un booster gagné aux jeux : 300 pièces prises sur le solde du serveur, 2 par jour au plus.

@@ -1,4 +1,4 @@
-import {DATA,server} from './data.js';
+import {DATA,server,loadRanking,avatarHtml,displayName} from './data.js';
 const DIST=402.336, KEY='carpocket-jeux.'+DATA.userId;
 const LOGO='<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#7fb2f5" d="M32 4 56.2 18 44.1 25 32 18z"/><path fill="#1c69d4" d="M32 4 7.8 18 19.9 25 32 18z"/><path fill="#0653b6" d="M7.8 18V46L19.9 39V25z"/><path fill="#0a3f8a" d="M7.8 46 32 60V46L19.9 39z"/><path fill="#1c69d4" d="M32 60 56.2 46 44.1 39 32 46z"/></svg>';
 /* Les voitures viennent du catalogue CarPocket (data.js) : le deck du joueur pour courir,
@@ -136,11 +136,11 @@ const coinsText=()=>String(COINS);
 /* Chaque partie est ouverte auprès du serveur, qui en comptera les pièces à la fin. */
 let SESSION=null;
 window.gameStart=key=>{SESSION=server('game-start',{game:key}).then(a=>a.session).catch(()=>null)};
-async function credit(asked){
+async function credit(asked,score){
   const pending=SESSION;SESSION=null;
   const id=pending&&await pending;
   if(!id)return {granted:0,reason:'offline'};
-  try{const a=await server('game-finish',{session:id,coins:asked});COINS=a.coins;if(a.today!=null)TODAY=a.today;if(a.daily_limit)DAY_LIMIT=a.daily_limit;return a}
+  try{const a=await server('game-finish',{session:id,coins:asked,score:score||null});if(a.record)RANK=null;COINS=a.coins;if(a.today!=null)TODAY=a.today;if(a.daily_limit)DAY_LIMIT=a.daily_limit;return a}
   catch(e){if(e.body&&e.body.coins!=null)COINS=e.body.coins;return {granted:0,reason:'counted'}}
 }
 let EARN={today:0,limit:2,enabled:null,busy:false};
@@ -181,8 +181,27 @@ async function earnBooster(){
 $('openBooster').addEventListener('click',earnBooster);
 $('boQuit').addEventListener('click',()=>window.showScreen('garage'));$('boDone').addEventListener('click',()=>window.showScreen('garage'));
 window.CPS={get coins(){return COINS}};
+
+/* ---------- classement entre amis ---------- */
+const BOARDS=[['drag','Drag race'],['sprint','Sprint'],['higher','Plus ou moins'],['chrono','Chronologie'],['battle','Bataille'],['deck','Collection']];
+let RANK=null,BOARD='drag';
+const fmtBest=(b,v)=>b==='drag'||b==='sprint'?(+v).toFixed(2).replace('.',',')+' s':b==='higher'?`série de ${v}`:b==='chrono'?`${v} / 20`:b==='battle'?`${v} victoire${v>1?'s':''}`:`${v} voiture${v>1?'s':''}`;
+async function renderRanking(){
+  const box=$('rankList');
+  $('rankTabs').innerHTML=BOARDS.map(([k,l])=>`<button type="button" data-board="${k}" aria-pressed="${k===BOARD}">${l}</button>`).join('');
+  if(!RANK){box.innerHTML='<li class="rnote">Chargement du classement…</li>';try{RANK=await loadRanking()}catch(e){box.innerHTML='<li class="rnote">Classement injoignable pour le moment.</li>';return}}
+  const lower=BOARD==='drag'||BOARD==='sprint';
+  const rows=(BOARD==='deck'?RANK.sizes.map(r=>({user_id:r.user_id,best:r.cars})):RANK.records.filter(r=>r.board===BOARD))
+    .filter(r=>RANK.people.has(r.user_id)).sort((a,b)=>lower?a.best-b.best:b.best-a.best);
+  if(!rows.length){box.innerHTML=`<li class="rnote">Personne n'a encore de résultat ici. À toi de jouer !</li>`;return}
+  const mine=rows.findIndex(r=>r.user_id===DATA.userId);
+  const shown=rows.slice(0,10);if(mine>=10)shown.push(rows[mine]);
+  box.innerHTML=shown.map(r=>{const p=RANK.people.get(r.user_id),pos=rows.indexOf(r)+1,car=r.car&&DATA.names.get(r.car);
+    return `<li class="rrow${r.user_id===DATA.userId?' me':''}"><span class="rpos">${pos}</span><span class="ravatar">${avatarHtml(p.avatar,p.username)}</span><span class="rwho"><b>${displayName(p.username)}${r.user_id===DATA.userId?' (toi)':''}</b>${car?`<small>${car.replace(/[&<>"']/g,'')}</small>`:''}</span><span class="rbest">${fmtBest(BOARD,+r.best)}</span></li>`}).join('');
+}
+$('rankTabs').addEventListener('click',e=>{const b=e.target.closest('[data-board]');if(!b)return;BOARD=b.dataset.board;renderRanking()});
 function renderHome(){
-  renderColl();$('collMsg').hidden=true;
+  renderColl();$('collMsg').hidden=true;renderRanking();
   const mb=window.Mini?window.Mini.best():{best:0,chrono:0};
   const bd=Object.values(S.best),bs=Object.values(S.bestS),done=Object.keys(S.daily).length;
   $('stats').innerHTML=`<div><b>${coinsText()}</b><span>pièces</span></div><div><b>${DATA.racers.length}</b><span>voiture${DATA.racers.length>1?'s':''} prête${DATA.racers.length>1?'s':''} à courir</span></div><div><b>${done}</b><span>défi${done>1?'s':''} réussi${done>1?'s':''}</span></div>`;
@@ -1169,7 +1188,7 @@ function showResult(o){
   const rr=(o.rows||[]).slice();rr.push(['Pièces gagnées',o.coins>0?'Comptage…':'0',o.coins>0?1:0]);
   $('rRows').innerHTML=rr.map((r,i)=>`<div${r[2]?' class="hi"':''}><span>${r[0]}</span><b${i===rr.length-1?' id="rCoins"':''}>${r[1]}</b></div>`).join('');
   // Le serveur compte les pièces : il refuse une partie trop courte ou au-delà des plafonds.
-  credit(o.coins).then(a=>{const el=$('rCoins');if(!el)return;
+  credit(o.coins,o.score).then(a=>{const el=$('rCoins');if(!el)return;
     const why={'too-fast':' (partie trop courte)','daily-cap':' (plafond du jour atteint)',capped:' (plafond du jeu)',offline:' (serveur injoignable)',counted:' (déjà comptée)'}[a.reason]||'';
     el.textContent=(a.granted>0?'+'+a.granted:'0')+(o.coins>a.granted?why:'');renderHome()});
   if(!o.reward)$('reward').hidden=true;
@@ -1205,7 +1224,9 @@ function finish(fault){
   save();
   const game=R.challenge?'Défi du jour':R.sprint?'Sprint':'Drag race';
   let coins=fault?0:(me.fin!=null?20:0)+(win?50:0)+(rows.some(r=>r[0]==='Nouveau record')?30:0)+(!R.sprint?me.perfect*5:0)+(rows.some(r=>r[0].startsWith('Défi du jour')&&r[1]==='Réussi')?100:0);
-  showResult({game,coins,tone:win?'win':'lose',title:rTitle,why:rWhy,rows,reward:!rw.hidden,againLabel:R.challenge?'Retenter le défi':'Revanche',backLabel:'Changer de voiture',
+  // Le temps part au classement des amis ; le serveur le refuse s'il est impossible.
+  const score=!fault&&!R.dnf&&me.fin!=null?{board:R.sprint?'sprint':'drag',value:+me.fin.toFixed(3),car:me.car.id}:null;
+  showResult({game,coins,score,tone:win?'win':'lose',title:rTitle,why:rWhy,rows,reward:!rw.hidden,againLabel:R.challenge?'Retenter le défi':'Revanche',backLabel:'Changer de voiture',
     again:()=>{CH=R&&R.challenge||null;startRace()},back:()=>{renderDeck();show('garage')}});
 }
 $('start').addEventListener('click',()=>{if(S.mode==='battle'){window.Battle&&window.Battle.start();return}if(S.mode==='higher'){window.Mini&&window.Mini.higher();return}if(S.mode==='chrono'){window.Mini&&window.Mini.chrono();return}startRace()});

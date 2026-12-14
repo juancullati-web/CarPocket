@@ -48,7 +48,7 @@ function hlAnswer(a){
   if(ok){P.streak++;if(P.streak>M.best){M.best=P.streak;save()}P.last=cur;P.cur=next;setTimeout(()=>{if(P&&!$('mini').hidden)hlRound()},1100)}
   else setTimeout(()=>{if(!P||$('mini').hidden)return;
     const rec=P.streak>=M.best&&P.streak>0;
-    window.showResult({game:'Plus ou moins',coins:P.streak*5,tone:P.streak>=5?'win':P.streak>=2?'tie':'lose',title:`Série de ${P.streak}`,
+    window.showResult({game:'Plus ou moins',coins:P.streak*5,score:P.streak?{board:'higher',value:P.streak}:null,tone:P.streak>=5?'win':P.streak>=2?'tie':'lose',title:`Série de ${P.streak}`,
       why:`La ${next.name} affiche ${val(next,q)} contre ${val(cur,q)} pour la ${cur.name}.`,
       rows:[['Bonnes réponses d\'affilée',String(P.streak)],['Ton record',String(M.best),rec?1:0]],again:hlStart,back:()=>window.showScreen('garage')});
   },1300);
@@ -80,7 +80,7 @@ function chCheck(){
   $('mFoot').hidden=false;
   if(C.round<5){$('mAgain').textContent='Manche suivante';$('mAgain').onclick=chRound}
   else{const rec=C.score>M.chrono;if(rec){M.chrono=C.score;save()}
-    $('mAgain').textContent='Voir le résultat';$('mAgain').onclick=()=>window.showResult({game:'Chronologie',coins:C.score*3,tone:C.score>=15?'win':C.score>=9?'tie':'lose',title:`${C.score} points sur 20`,
+    $('mAgain').textContent='Voir le résultat';$('mAgain').onclick=()=>window.showResult({game:'Chronologie',coins:C.score*3,score:{board:'chrono',value:C.score},tone:C.score>=15?'win':C.score>=9?'tie':'lose',title:`${C.score} points sur 20`,
       why:C.score>=15?'Belle culture automobile !':C.score>=9?'Pas mal, encore un effort sur les dates.':'Les années sont traîtres. Retente ta chance !',
       rows:[['Voitures bien placées',`${C.score} sur 20`],['Ton record',`${M.chrono}/20`,rec?1:0]],again:chStart,back:()=>window.showScreen('garage')})}
 }

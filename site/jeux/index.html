@@ -51,6 +51,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .coll .btn{border-radius:4px}.coll .btn:disabled{background:#26303a;color:var(--mist)}
 .cnote{margin:0;font-size:.8125rem;color:var(--mist)}.cday{margin:0;font-size:.875rem;color:var(--mist)}.cday b{color:#fff}.cday.full{padding:10px 12px;border-radius:10px;background:rgba(53,208,127,.12);color:#c9f2dc}.cday.full b{color:#35d07f}:root[data-theme="light"] #garage .cday b{color:#1a2129}:root[data-theme="light"] #garage .cday.full{color:#1d6b43}#collMsg{color:var(--red)}
 .dnote{margin:4px 0 0;font-size:.8125rem;color:var(--mist)}
+.rtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.rtabs::-webkit-scrollbar{display:none}
+.rtabs button{flex:none;min-height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#fff;font:700 .8125rem var(--sans);cursor:pointer}
+.rtabs button[aria-pressed=true]{background:#1c69d4;border-color:#1c69d4}
+.rlist{list-style:none;margin:10px 0 8px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#111820;overflow:hidden}
+.rrow{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 14px}
+.rrow+.rrow{border-top:1px solid rgba(255,255,255,.08)}
+.rrow.me{background:rgba(28,105,212,.16)}
+.rpos{font-weight:700;color:var(--mist);text-align:center}.rrow:nth-child(1) .rpos{color:#f0b429}.rrow:nth-child(2) .rpos{color:#c9d1d9}.rrow:nth-child(3) .rpos{color:#d08c5b}
+.ravatar{display:block;width:36px;height:36px;border-radius:50%;overflow:hidden}.ravatar .avatar-initial{background:#26303a;color:#fff}
+.rwho{display:grid;min-width:0}.rwho b{font-size:.9375rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rwho small{color:var(--mist);font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbest{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rnote{padding:14px;color:var(--mist);font-size:.875rem}
+:root[data-theme="light"] #garage .rlist{background:#fff;border-color:rgba(26,33,41,.12)}
+:root[data-theme="light"] #garage .rrow+.rrow{border-color:rgba(26,33,41,.08)}
+:root[data-theme="light"] #garage .rtabs button{background:rgba(26,33,41,.06);border-color:rgba(26,33,41,.14);color:#1a2129}
+:root[data-theme="light"] #garage .rtabs button[aria-pressed=true]{background:#1c69d4;color:#fff}
 .nr{font-weight:300;color:var(--soft);font-size:.85em}.srow.nr b{font-weight:300;color:var(--soft)}
 a.btn{display:grid;place-items:center;text-decoration:none;border-radius:4px}
 .bpack{width:min(46vw,200px);height:auto;justify-self:center;filter:drop-shadow(0 18px 30px #000);animation:deal .6s backwards}
@@ -299,7 +315,12 @@ body.ingame .top-nav{display:none}
         <button class="gtile" data-m="chrono"><svg viewBox="0 0 160 80" aria-hidden="true"><rect width="160" height="80" fill="#1b2430"/><path d="M14 46H146" stroke="#5b6670" stroke-width="3"/><g font-family="Inter,sans-serif" font-size="9" font-weight="700" text-anchor="middle"><circle cx="30" cy="46" r="6" fill="#7fb2f5"/><text x="30" y="30" fill="#a7b1bb">1927</text><circle cx="62" cy="46" r="6" fill="#7fb2f5"/><text x="62" y="30" fill="#a7b1bb">1948</text><circle cx="98" cy="46" r="6" fill="#7fb2f5"/><text x="98" y="30" fill="#a7b1bb">1987</text><circle cx="130" cy="46" r="6" fill="#1c69d4" stroke="#fff" stroke-width="2"/><text x="130" y="30" fill="#fff">?</text></g></svg><span class="tx"><b>Chronologie</b><small>Remets les voitures dans l'ordre</small><em id="recChrono"></em></span></button>
       </div>
     </div>
-    <p class="foot">Les voitures, leurs valeurs et leurs photos viennent de ton deck et du catalogue CarPocket ; une valeur non renseignée ne joue pas. Accélération, vitesse et adhérence sont des indices de jeu calculés à partir de la puissance et du poids. Pièces et records restent sur cet appareil.</p>
+    <div class="sect"><h2>Classement entre amis</h2>
+      <div class="rtabs" id="rankTabs" role="group" aria-label="Épreuve"></div>
+      <ol class="rlist" id="rankList"></ol>
+      <p class="cnote">Les amis dont la collection est partagée. Les résultats sont enregistrés par le serveur, qui refuse un temps impossible.</p>
+    </div>
+    <p class="foot">Les voitures, leurs valeurs et leurs photos viennent de ton deck et du catalogue CarPocket ; une valeur non renseignée ne joue pas. Accélération, vitesse et adhérence sont des indices de jeu calculés à partir de la puissance et du poids. Les pièces et le classement sont tenus par le serveur ; les records par voiture et les fantômes restent sur cet appareil.</p>
   </div>
   <div id="setup" hidden>
     <div class="gbar"><button class="gquit" id="sBack">‹ Jeux</button><p class="gtitle" id="sTitle"></p><span></span></div>

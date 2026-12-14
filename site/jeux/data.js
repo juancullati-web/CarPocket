@@ -105,6 +105,8 @@ async function load() {
   const others = withPhoto.filter((car) => !custom.has(titleOf(car)) && !car.reserve).map((car) => cardOf(car));
   return {
     userId: session.user.id,
+    // Nom de chaque fiche du catalogue, pour afficher la voiture d'un record.
+    names: new Map(catalog.map((car) => [car.slug, car.name])),
     profile,
     deck,
     /* Les courses : les voitures du deck dont la puissance et le poids sont connus. */
@@ -117,3 +119,28 @@ async function load() {
 
 export const DATA = await load();
 window.CPDATA = DATA;
+
+/* Avatar comme sur le site : personnage, objet, logo, ou à défaut l'initiale. */
+const AVATAR_ALIASES = { "marque:aston": "marque:astonmartin" };
+export function avatarHtml(value, username = "") {
+  const [kind, id] = String(AVATAR_ALIASES[value] || value || "").split(":");
+  const safe = /^[a-z0-9-]+$/i.test(id || "");
+  const initial = `<span class="avatar avatar-initial" aria-hidden="true">${esc(username.charAt(0).toUpperCase())}</span>`;
+  const image = (cls, src) => `<span class="avatar ${cls}" aria-hidden="true"><img src="${src}" alt="" onerror="this.parentNode.outerHTML='${initial.replace(/"/g, "&quot;").replace(/'/g, "\\'")}'"></span>`;
+  if (safe && kind === "perso") return image("avatar-picture", `../avatars/perso/${id}.png`);
+  if (safe && kind === "emoji") return image("avatar-picture", `../avatars/emoji/${id}.png`);
+  if (safe && kind === "marque") return image("avatar-logo", `../avatars/marques/${id}.svg`);
+  return initial;
+}
+export const displayName = (name) => (name ? name.charAt(0).toUpperCase() + name.slice(1) : "");
+
+/* Classements entre amis : la base ne renvoie que les comptes partagés, et le sien. */
+export async function loadRanking() {
+  const [records, sizes, profiles] = await Promise.all([
+    db.from("game_records").select("user_id, board, best, car"),
+    db.from("collection_sizes").select("user_id, cars"),
+    db.from("profiles").select("id, username, avatar"),
+  ]);
+  if (records.error || sizes.error || profiles.error) throw new Error("classement");
+  return { records: records.data, sizes: sizes.data, people: new Map(profiles.data.map((row) => [row.id, row])) };
+}
