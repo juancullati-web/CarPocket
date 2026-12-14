@@ -5,7 +5,7 @@
   "variant": null,
   "example": false,
   "added": "2026-11-07T03:35:15+00:00",
-  "updated": "2026-11-07T03:35:15+00:00",
+  "updated": "2026-12-14T18:03:06+00:00",
   "summary": "La Wartburg 353 est une automobile produite de 1966 à 1989 par l’usine est-allemande AWE. Avec la Trabant 601, c’est une des voitures les plus emblématiques de la RDA.",
   "summary_lang": "fr",
   "summary_url": "https://fr.wikipedia.org/wiki/Wartburg_353",
@@ -61,10 +61,6 @@
     },
     "power": {
       "value": "50-55 PS",
-      "from_text": true
-    },
-    "top_speed": {
-      "value": "170 km/h",
       "from_text": true
     }
   },

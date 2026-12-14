@@ -5,7 +5,7 @@
   "variant": null,
   "example": false,
   "added": "2026-11-07T03:04:05+00:00",
-  "updated": "2026-11-07T03:04:05+00:00",
+  "updated": "2026-12-14T18:03:06+00:00",
   "summary": "Renault 5 est une voiture thermique produite par Renault de 1972 à 1984. Renault Supercinq est une voiture thermique produite par Renault de 1984 à 1996. Renault 5 E-Tech Electric est un modèle électrique du constructeur Renault produit depuis 2023. Portail de l’automobile",
   "summary_lang": "fr",
   "summary_url": "https://fr.wikipedia.org/wiki/Renault_5",
@@ -72,7 +72,9 @@
       "from_text": true
     }
   },
-  "overrides": {},
+  "overrides": {
+    "top_speed": "140 km/h"
+  },
   "photos": [
     {
       "file": "photos/renault-5/1.jpg",
