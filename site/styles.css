@@ -1562,3 +1562,6 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
 .folder-pill:hover, .folder-pill.is-drop { border-color: var(--primary); }
 .folder-pill.is-drop { outline: 2px solid var(--primary); }
 .folder-new-pill { border-style: dashed; background: transparent; color: var(--accent-text); }
+/* Admin : raisons de revoir une fiche */
+.admin-review { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.admin-review li { padding: 6px 10px; border-left: 3px solid #f0b429; border-radius: 6px; background: rgba(240, 180, 41, .1); color: var(--body); font-size: .8125rem; }

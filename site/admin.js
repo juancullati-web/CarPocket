@@ -80,6 +80,8 @@
     low: (car) => completeness(car).percent < LOW_FILL,
     orphan: (car) => inDecks(car) === 0,
     missing: (car) => !car.specs?.[list.missing],
+    // Contrôles de cohérence de scripts/sanity.py : corriger le champ, même avec sa valeur, le fait disparaître.
+    review: (car) => Boolean(car.review?.length),
   };
 
   /* Les fiches de la réserve attendent leur booster : elles n'ont pas leur place dans cette liste. */
@@ -98,7 +100,8 @@
 
   function sheetRows() {
     const query = list.query.trim().toLowerCase();
-    const cars = sheets()
+    // « À vérifier » montre aussi la réserve : une erreur y finirait dans un booster.
+    const cars = (list.filter === "review" ? state.catalog : sheets())
       .filter(FILTERS[list.filter])
       .filter((car) => !query || `${car.name} ${car.brand}`.toLowerCase().includes(query))
       .sort(SORTS[list.sort]);
@@ -113,7 +116,8 @@
         <a class="admin-row-photo" href="#${esc(car.slug)}" tabindex="-1" aria-hidden="true">${photo ? `<img src="${esc(photo.thumb || photo.file)}" alt="" loading="lazy">` : ""}</a>
         <div class="admin-row-main">
           <a class="admin-row-name" href="#${esc(car.slug)}">${esc(car.name)}</a>
-          <p>${percent} % rempli · ${decks ? `dans ${plural(decks, "deck")}` : "dans aucun deck"}${photo ? "" : " · sans photo"}${date ? ` · mise à jour le ${date}` : ""}</p>
+          <p>${percent} % rempli · ${decks ? `dans ${plural(decks, "deck")}` : car.reserve ? "en réserve pour les boosters" : "dans aucun deck"}${photo ? "" : " · sans photo"}${date ? ` · mise à jour le ${date}` : ""}</p>
+          ${car.review?.length ? `<ul class="admin-review">${car.review.map((reason) => `<li>${esc(reason)}</li>`).join("")}</ul>` : ""}
         </div>
         <div class="admin-row-actions">${photo || car.photoSent ? "" : `<button type="button" class="text-link" data-add-photo="${esc(car.slug)}" data-tip="Choisir une photo libre pour cette fiche">Ajouter une photo ›</button>`}
           <button type="button" class="text-link" data-edit-sheet="${esc(car.slug)}" data-tip="Corriger les valeurs de cette fiche pour tout le monde">Corriger ›</button></div>
@@ -128,7 +132,7 @@
         <label class="field grow"><span class="label">Rechercher une fiche</span>
           <input id="admin-search" type="search" placeholder="Nom ou marque" autocomplete="off" value="${esc(list.query)}"></label>
         <label class="field"><span class="label">Afficher</span>
-          <select id="admin-filter">${options([["all", "Toutes"], ["nophoto", "Sans photo"], ["low", `Remplies à moins de ${LOW_FILL} %`], ["orphan", "Dans aucun deck"], ...(list.missing ? [["missing", `Sans : ${fieldLabel(list.missing)}`]] : [])], list.filter)}</select></label>
+          <select id="admin-filter">${options([["all", "Toutes"], ["nophoto", "Sans photo"], ["low", `Remplies à moins de ${LOW_FILL} %`], ["orphan", "Dans aucun deck"], ["review", "À vérifier"], ...(list.missing ? [["missing", `Sans : ${fieldLabel(list.missing)}`]] : [])], list.filter)}</select></label>
         <label class="field"><span class="label">Trier par</span>
           <select id="admin-sort">${options([["name", "Nom"], ["decks", "Les plus présentes"], ["emptiest", "Les moins remplies"], ["recent", "Mises à jour récentes"]], list.sort)}</select></label>
       </div>
@@ -176,6 +180,7 @@
         ${tile(`${fill} %`, "de remplissage moyen", "#admin:fiches:moins-remplies", "Rempli ne veut pas dire vérifié.")}
         ${tile(cars.filter(FILTERS.nophoto).length, "sans photo", "#admin:fiches:nophoto")}
         ${tile(cars.filter(FILTERS.orphan).length, "dans aucun deck", "#admin:fiches:orphan")}
+        ${tile(state.catalog.filter(FILTERS.review).length, "à vérifier", "#admin:fiches:review", "Valeurs peut-être de deux versions différentes.")}
       </div></div>
       <div class="admin-lists">
         <div><h2 class="display-sm">Les plus présentes</h2>
@@ -247,7 +252,7 @@
   function applySheetLink(link) {
     if (!link) return;
     Object.assign(list, { query: "", filter: "all", sort: "name", missing: "" });
-    if (["nophoto", "orphan", "low"].includes(link)) list.filter = link;
+    if (["nophoto", "orphan", "low", "review"].includes(link)) list.filter = link;
     else if (link === "decks") list.sort = "decks";
     else if (link === "moins-remplies") list.sort = "emptiest";
     else if (link.startsWith("manque-")) { list.missing = link.slice(7); list.filter = "missing"; }

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import infobox
+import sanity
 
 ROOT = Path(__file__).resolve().parent.parent
 CARS_DIR = ROOT / "data" / "cars"
@@ -33,6 +34,8 @@ def public_car(car: dict) -> dict:
         "power_ch": infobox.power_in_ch(value("power")),
         "weight_kg": infobox.weight_in_kg(value("weight")),
         "year": infobox.first_year(value("production")),
+        # Signalé dans l'onglet Fiches de l'admin ; vide quand tout se tient.
+        "review": sanity.review(specs),
     }
 
 

@@ -54,6 +54,8 @@ Accueil : carrousel, compteurs, puis la rubrique « Construis ton deck » (boost
 
 Ajouts au deck : 2 voitures par jour (heure de Paris). Le déclencheur `deck_items_daily_limit` note chaque nouveau titre dans `deck_additions` (lisible par son auteur) et refuse le 3e avec l'indice `daily-car-limit`. Ne comptent pas : les voitures sorties d'un booster de la personne, et un titre déjà ajouté le jour même. Un changement de version compte comme un ajout. La fenêtre d'ajout affiche le reste du jour.
 
+Contrôles de cohérence (`scripts/sanity.py`) : à chaque génération de `cars.json`, chaque fiche reçoit `review`, la liste des raisons de la revoir (vitesse, puissance ou 0 à 100 d'une autre version que la puissance ; production EPA commençant en 1984–1986 ou étalée sur 30 ans, la liste EPA ne commençant qu'en 1984). Ils signalent sans jamais corriger. Filtre « À vérifier » de l'admin Fiches (réserve comprise), avertissement dans le journal du robot et dans sa réponse à l'ajout. Un champ corrigé par l'admin, même avec sa valeur, n'est plus signalé.
+
 Signalements : table `sheet_reports`, un compte connecté signale, seul l'admin traite.
 
 Tests : `python3 -m unittest discover -s tests`. Aperçu avec suppression : `python3 scripts/serve.py`.

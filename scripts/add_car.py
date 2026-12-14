@@ -12,6 +12,7 @@ from pathlib import Path
 
 import build_index
 import infobox
+import sanity
 import requests_common as common
 import vehicle_reference as reference
 import wiki
@@ -160,7 +161,8 @@ def add_precise(query: str, make: dict, version, page, example: bool) -> dict:
     (CARS_DIR / f"{slug}.json").write_text(json.dumps(car, ensure_ascii=False, indent=2) + "\n", "utf-8")
     build_index.build()
     missing = [key for key in infobox.SPEC_KEYS if key not in specs]
-    return {"status": "ok", "name": query, "slug": slug, "variant": None, "photos": len(photos), "missing": missing}
+    return {"status": "ok", "name": query, "slug": slug, "variant": None, "photos": len(photos), "missing": missing,
+            "review": sanity.review(build_index.merged_specs(car))}
 
 
 def add(query: str, example: bool = False) -> dict:
@@ -229,6 +231,7 @@ def add(query: str, example: bool = False) -> dict:
     return {
         "status": "ok", "name": name, "slug": slug, "variant": extracted["variant"],
         "photos": len(photos), "missing": missing,
+        "review": sanity.review(build_index.merged_specs(car)),
     }
 
 
@@ -251,6 +254,9 @@ def comment_for(result: dict) -> str:
     if result["missing"]:
         names = ", ".join(LABELS[key] for key in result["missing"])
         lines.append(f"Non trouvé sur Wikipédia : {names}.")
+    if result.get("review"):
+        lines += ["", "À vérifier (signalé dans l'onglet Fiches de l'admin) :"]
+        lines += [f"- {reason}" for reason in result["review"]]
     lines += ["", "Le site se met à jour dans une ou deux minutes."]
     return "\n".join(lines)
 
@@ -266,6 +272,10 @@ def main() -> int:
         common.write_comment(args.comment_file, "Je n'ai pas trouvé de nom de voiture dans la demande.")
         return 1
     result = add(args.name, example=args.example)
+    # Un avertissement visible dans le journal du robot, sans bloquer l'ajout. Le nom reçu n'y figure pas :
+    # écrit dans une commande de workflow, il pourrait en injecter d'autres. Les raisons ne contiennent que des nombres.
+    for reason in result.get("review") or []:
+        print(f"::warning::Fiche à vérifier : {reason}")
     common.write_comment(args.comment_file, comment_for(result))
     return 1 if result["status"] == "not_found" else 0
 
