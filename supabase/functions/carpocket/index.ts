@@ -227,7 +227,8 @@ async function boosterAccount(userId: string): Promise<boolean> {
 }
 
 async function earnedToday(userId: string): Promise<number | null> {
-  const response = await rest(`boosters?user_id=eq.${userId}&earned=is.true&earned_day=eq.${parisDay()}&select=id`);
+  // Places 1 et 2 : les boosters gagnés aux jeux. La place 3 est celle du booster de série.
+  const response = await rest(`boosters?user_id=eq.${userId}&earned=is.true&earned_day=eq.${parisDay()}&earned_slot=lte.2&select=id`);
   return response.ok ? (await response.json()).length : null;
 }
 
@@ -358,12 +359,27 @@ async function wallet(userId: string): Promise<Answer> {
   return { status: 200, body: { coins, today, daily_limit: DAILY_COINS, streak: streak.length } };
 }
 
+const STREAK_BOOSTER_DAYS = 7;
+
 /** Revenir chaque jour : le serveur note le jour et verse le bonus, une fois par jour. */
 async function streakClaim(userId: string): Promise<Answer> {
   const response = await rest("rpc/streak_claim", { method: "POST", body: JSON.stringify({ p_user: userId, p_daily: DAILY_COINS }) });
   if (!response.ok) return { status: 502, body: { error: "La série n'a pas pu être notée." } };
   const result = await response.json();
-  return { status: 200, body: { ...result, coins: await walletBalance(userId) } };
+  // Tous les 7 jours de série, un booster offert, une seule fois (l'index unique garde la place 3 du jour).
+  let booster = false;
+  if (result.claimed && result.length % STREAK_BOOSTER_DAYS === 0 && (await boosterAccount(userId))) {
+    const boosters = await pastBoosters(userId);
+    const drawn = boosters ? await drawTitles(boosters) : "unreachable";
+    if (typeof drawn === "object") {
+      const created = await rest("boosters", {
+        method: "POST",
+        body: JSON.stringify({ user_id: userId, titles: drawn.titles, seen_again: drawn.again, earned: true, earned_day: parisDay(), earned_slot: 3 }),
+      });
+      booster = created.ok;
+    }
+  }
+  return { status: 200, body: { ...result, booster, coins: await walletBalance(userId) } };
 }
 
 async function gameStart(userId: string, game: unknown): Promise<Answer> {

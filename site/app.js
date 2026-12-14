@@ -373,7 +373,8 @@ function showroomStats(car) {
 function showroomCopy(car) {
   const eyebrow = [car.brand, car.year].filter(Boolean).join(" · ");
   const status = CAR_STATUS[car.status] ? `<span class="feature-status">${CAR_STATUS[car.status]}</span>` : "";
-  return `<p class="feature-eyebrow">${esc(eyebrow)}${status}</p>
+  const box = String(showroom.index + 1).padStart(2, "0");
+  return `<p class="feature-eyebrow"><span class="feature-box">Box ${box}</span>${esc(eyebrow)}${status}</p>
     <h1 class="feature-name">${esc(car.name)}</h1>
     <div class="feature-foot">
       <ul class="feature-chips">${showroomStats(car).map((stat) => `<li><span data-count="${stat.value}">${stat.value}</span> ${stat.unit}${specMark(stat.star)}</li>`).join("")}</ul>
@@ -440,7 +441,8 @@ function renderHero() {
   const hero = el("hero");
   hero.hidden = !available.length;
   const key = available.map((c) => `${c.slug}:${c.photos[0].file}`).sort().join(",");
-  if (key === showroom.key) return;
+  if (key === showroom.key && showroom.owner === owner()?.id) return;
+  showroom.owner = owner()?.id;
   showroom.key = key;
   if (!available.length) return;
   showroom.cars = shuffled(available).slice(0, SHOWROOM_MAX);
@@ -449,9 +451,11 @@ function renderHero() {
   hero.innerHTML = `<div class="wrap"><div class="feature">
       ${showroom.cars.map((car) => `<img class="showroom-photo" src="${esc(car.photos[0].file)}" alt="">`).join("")}
       <div class="showroom-scrim"></div>
+      <span class="feature-spot" aria-hidden="true"></span>
+      <span class="feature-neon" aria-hidden="true"></span>
       <a class="feature-link" id="feature-link" href="#"></a>
       <div class="feature-top">
-        <span class="feature-kicker">À la une</span>
+        <span class="feature-kicker">Le garage de ${esc(displayName(owner().username))}</span>
         ${several ? `<div class="showroom-segments">${showroom.cars.map((car, i) => `<button type="button" class="showroom-segment" data-slide="${i}" aria-label="Voir ${esc(car.name)}"><span class="showroom-fill"></span></button>`).join("")}</div>
         <button type="button" class="feature-pause" id="showroom-pause"></button>` : ""}
       </div>
@@ -2022,27 +2026,117 @@ async function addsLeft() {
   return error ? null : Math.max(0, DAILY_CARS - data.length);
 }
 
-/** Le reste du jour, sur la carte « En cherchant » de l'accueil. */
+/* « Ta journée » : la série, les ajouts et les boosters à gagner, remis à zéro à minuit (Paris). */
+const day = { streak: null, adds: null, coins: null, today: null, limit: 600, earned: null, earnedLimit: 2, boosters: false };
+const STREAK_CYCLE = 7;
+const ICONS_DAY = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l-1 3 1 3v12H6V9l1-3z"/><path d="M6 9h12"/></svg>',
+};
+
+function parisMinutesLeft() {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const get = (type) => Number(parts.find((part) => part.type === type).value);
+  return 24 * 60 - (get("hour") * 60 + get("minute"));
+}
+
+function renderDayReset() {
+  const left = parisMinutesLeft();
+  const hours = Math.floor(left / 60);
+  el("day-reset").textContent = `Nouvelle journée dans ${hours ? `${hours} h ` : ""}${String(left % 60).padStart(hours ? 2 : 1, "0")} min`;
+}
+setInterval(() => { if (!el("build").hidden) renderDayReset(); }, 30000);
+
+function renderStreak() {
+  const box = el("streak");
+  const length = day.streak?.length || 0;
+  box.hidden = !length;
+  if (!length) return;
+  const step = ((length - 1) % STREAK_CYCLE) + 1;
+  const toGo = STREAK_CYCLE - step;
+  const dots = Array.from({ length: STREAK_CYCLE }, (_, i) => {
+    const last = i === STREAK_CYCLE - 1;
+    const done = i < step;
+    return `<li class="${done ? "is-done" : ""}${i === step - 1 ? " is-today" : ""}${last ? " is-prize" : ""}">${last ? ICONS_DAY.pack : done ? ICONS_DAY.check : ""}</li>`;
+  }).join("");
+  const goal = !day.boosters ? "Reviens chaque jour pour gagner des pièces."
+    : toGo ? `Booster offert dans ${plural(toGo, "jour")}` : "Booster de série gagné aujourd'hui !";
+  box.innerHTML = `<div class="streak-head"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5 5 5.8 5 11a5 5 0 0 1-10 0c0-2.4 1.1-4 2.3-5.2.2 1.9 1 3 2.2 3.4C11 8.6 11.2 5 12 2z"/></svg></span>
+      <div><strong>Série de ${plural(length, "jour")}</strong><small>${goal}</small></div></div>
+    <ol class="streak-dots" aria-label="Jour ${step} sur ${STREAK_CYCLE}">${dots}</ol>`;
+}
+
+function mission({ done, title, detail, progress, action }) {
+  return `<li class="mission${done ? " is-done" : ""}">
+    <span class="mission-check">${done ? ICONS_DAY.check : ""}</span>
+    <div class="mission-text"><strong>${title}</strong><small>${detail}</small>${progress !== undefined ? `<span class="mission-bar"><i style="width:${Math.round(progress * 100)}%"></i></span>` : ""}</div>
+    ${done ? `<span class="mission-done">Fait</span>` : action || ""}
+  </li>`;
+}
+
+function renderMissions() {
+  const items = [];
+  const bonus = day.streak?.today_bonus;
+  if (day.streak) items.push(mission({ done: true, title: "Passer au garage", detail: bonus ? `+${bonus} pièces de série` : "Série prolongée" }));
+  if (day.adds !== null) {
+    const added = DAILY_CARS - day.adds;
+    items.push(mission({ done: !day.adds, title: `Ajouter ${DAILY_CARS} voitures`, detail: `${added} sur ${DAILY_CARS} aujourd'hui`, progress: added / DAILY_CARS,
+      action: `<button type="button" class="mission-go" data-day="add">Ajouter</button>` }));
+  }
+  if (day.boosters && day.earned !== null) {
+    const coins = day.today ?? 0;
+    items.push(mission({ done: day.earned >= day.earnedLimit, title: `Gagner ${day.earnedLimit} boosters aux jeux`,
+      detail: `${day.earned} sur ${day.earnedLimit} · ${Math.min(coins, day.limit)} / ${day.limit} pièces du jour`, progress: Math.min(1, coins / day.limit),
+      action: `<a class="mission-go" href="jeux/">Jouer</a>` }));
+  } else {
+    items.push(mission({ done: false, title: "Jouer aux jeux", detail: "Gagne des pièces pour tes boosters", action: `<a class="mission-go" href="jeux/">Jouer</a>` }));
+  }
+  el("missions").innerHTML = items.join("");
+}
+
+function renderDay() {
+  if (!canEdit() || isAdmin()) return;
+  renderDayReset();
+  renderStreak();
+  renderMissions();
+}
+
 async function refreshBuildQuota() {
   if (!canEdit() || isAdmin()) return;
   const left = await addsLeft();
-  if (left === null) return;
-  el("build-quota").textContent = left ? `${left} ajout${left > 1 ? "s" : ""} aujourd'hui` : "Reviens demain";
-  el("build-quota").classList.toggle("is-empty", !left);
+  if (left !== null) day.adds = left;
+  renderDay();
 }
 
-/** Revenir chaque jour : le serveur note la série et verse son bonus, une fois par jour. */
+/** Revenir chaque jour : le serveur note la série, verse son bonus et, tous les 7 jours, un booster. */
 async function claimStreak() {
   if (!canEdit() || isAdmin()) return;
-  let streak;
-  try { streak = await server("streak"); } catch { return; }
-  if (!streak.length) return;
-  const days = `${streak.length} jour${streak.length > 1 ? "s" : ""}`;
-  el("games-meta").textContent = `Série de ${days}`;
-  if (streak.bonus > 0) {
-    showToast(`Série de <strong>${days}</strong> : +${streak.bonus} pièces pour les jeux.${streak.length < 5 ? " Reviens demain pour en gagner plus." : ""}`, { duration: 6000 });
+  try { day.streak = await server("streak"); } catch { day.streak = null; }
+  try {
+    const wallet = await server("wallet");
+    day.today = wallet.today;
+    if (wallet.daily_limit) day.limit = wallet.daily_limit;
+  } catch { /* sans réponse, la mission affiche ce qu'elle sait */ }
+  renderDay();
+  const streak = day.streak;
+  if (!streak?.length) return;
+  if (streak.booster) {
+    showToast(`Série de <strong>${plural(streak.length, "jour")}</strong> : un booster offert t'attend !`, { duration: 8000 });
+    window.CarPocketBooster?.reload();
+  } else if (streak.bonus > 0) {
+    showToast(`Série de <strong>${plural(streak.length, "jour")}</strong> : +${streak.bonus} pièces pour les jeux.`, { duration: 6000 });
   }
 }
+
+document.addEventListener("carpocket:booster", (event) => {
+  day.boosters = Boolean(event.detail.enabled);
+  day.earned = event.detail.earnedToday ?? null;
+  if (event.detail.earnedLimit) day.earnedLimit = event.detail.earnedLimit;
+  renderDay();
+});
+el("missions").addEventListener("click", (event) => {
+  if (event.target.closest('[data-day="add"]')) openAdd();
+});
 
 async function showAddQuota() {
   const box = el("add-quota");
@@ -2146,7 +2240,6 @@ async function replaceCar(car, name, thumb) {
   if (!known) startRobot(name);
 }
 el("open-add").addEventListener("click", openAdd);
-el("open-add-intro").addEventListener("click", openAdd);
 
 /* Thème clair ou sombre : suit l'appareil tant qu'aucun choix n'a été fait. */
 const themeQuery = window.matchMedia("(prefers-color-scheme: dark)");

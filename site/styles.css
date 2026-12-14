@@ -1421,45 +1421,9 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
 .app-intro { gap: 16px; margin-bottom: 24px; }
 .section:has(#app-intro) { padding-top: 28px; }
 
-/* Carrousel : boutons arrondis comme ailleurs */
-
-/* Construis ton deck : deux façons, côte à côte */
+/* Ta journée */
 .build { margin-bottom: 36px; }
-.build #booster-slot { margin-bottom: 10px; }
-.build-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.build-way {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-  padding: 14px 14px 16px;
-  border: 1px solid var(--panel-line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
-}
-.build-way:active { transform: scale(.98); }
-.build-way strong { margin-top: 6px; font-size: 1.125rem; line-height: 1.2; }
-.build-way small { color: var(--muted); font-size: .8125rem; line-height: 1.35; }
-.build-meta { margin-top: 6px; color: var(--accent-text); font-size: .75rem; font-weight: 700; }
-.build-meta.is-empty { color: var(--muted); }
-.build-go { justify-self: start; margin-top: 10px; padding: 9px 14px; border-radius: var(--radius-button); background: var(--primary); color: #fff; font-size: .875rem; font-weight: 700; }
-.build-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(28, 105, 212, .16); color: var(--accent-text); }
-.build-icon svg { width: 22px; height: 22px; }
-.build-way.is-play { border: 0; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #1c69d4 0%, #0a3f8a 55%, #072c62 100%); }
-.build-way.is-play small { color: #dbe8fb; }
-.build-way.is-play .build-meta { color: #fff; }
-.build-way.is-play .build-go { background: #fff; color: #0a3f8a; }
 .build-pack { width: 44px; height: auto; transform: rotate(8deg); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
-@media (max-width: 360px) { .build-ways { grid-template-columns: 1fr; } }
-@media (min-width: 720px) { .build-way { padding: 20px; } .build-way strong { font-size: 1.375rem; } }
 
 /* Mon deck : une ligne d'outils, les filtres repliés */
 .toolbar { flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -1506,17 +1470,6 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
 /* Le booster en attente garde son studio de nuit, quel que soit le thème */
 .booster-tile { border: 0; background: radial-gradient(120% 180% at 8% 40%, #33475c 0%, #1a2129 55%, #11161c 100%); color: #fff; }
 /* Cartes « Construis ton deck » resserrées : picto, titre, compteur, bouton */
-.build-way { grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: "icon title" "icon meta" "go go"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 12px; }
-.build-way .build-icon { grid-area: icon; width: 40px; height: 40px; }
-.build-way strong { grid-area: title; margin: 0; font-size: 1rem; }
-.build-way .build-meta { grid-area: meta; margin: 0; font-size: .75rem; line-height: 1.3; }
-.build-way .build-go { grid-area: go; justify-self: stretch; margin-top: 10px; text-align: center; }
-.build-way.is-play .build-icon { background: rgba(255, 255, 255, .16); color: #fff; }
-.build-way.is-play .build-meta { color: #dbe8fb; }
-@media (min-width: 720px) { .build-way { padding: 16px; } .build-way strong { font-size: 1.125rem; } }
-.build-way { grid-template-rows: auto auto 1fr; }
-.build-way strong { font-size: .9375rem; white-space: nowrap; }
-.build-way .build-go { align-self: end; }
 /* Dossiers : une ligne de pastilles qui défile */
 .folders { margin-bottom: 14px; }
 .folder-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: none; }
@@ -1547,3 +1500,43 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
 .badge-list li.is-earned em { color: #1c69d4; }
 :root[data-theme="dark"] .badge-list li.is-earned em { color: #7fb2f5; }
 .badge-list li:not(.is-earned) { opacity: .7; }
+
+/* Ambiance garage : spot au plafond, néon, numéro de box */
+.feature-spot { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60% 55% at 50% -8%, rgba(214, 230, 255, .28), rgba(214, 230, 255, 0) 70%); mix-blend-mode: screen; }
+.feature-neon { position: absolute; top: 0; left: 14%; right: 14%; z-index: 1; height: 2px; border-radius: 2px; background: #7fb2f5; box-shadow: 0 0 10px 1px rgba(127, 178, 245, .9), 0 0 36px 6px rgba(28, 105, 212, .55); pointer-events: none; }
+.feature { border-color: rgba(127, 178, 245, .22); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .7); }
+.feature-box { padding: 2px 7px; border: 1px dashed rgba(255, 255, 255, .5); border-radius: 4px; color: #fff; letter-spacing: .14em; }
+.feature-kicker { max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .08em; }
+
+/* Ta journée : série et missions, remises à zéro à minuit */
+.day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.day-head .section-kicker { margin: 0; }
+.day-reset { color: var(--muted); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.day-panel { overflow: hidden; border: 1px solid var(--panel-line); border-radius: 14px; background: var(--panel); }
+.streak { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: radial-gradient(120% 160% at 100% 0%, rgba(28, 105, 212, .35) 0%, rgba(28, 105, 212, 0) 60%); border-bottom: 1px solid var(--panel-line); }
+.streak-head { display: flex; align-items: center; gap: 12px; }
+.streak-head strong { display: block; color: var(--ink); font-size: 1.125rem; line-height: 1.2; }
+.streak-head small { color: var(--muted); font-size: .8125rem; }
+.streak-flame { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(160deg, #ffb547, #ff6a2b); color: #fff; box-shadow: 0 0 18px rgba(255, 122, 43, .45); }
+.streak-flame svg { width: 22px; height: 22px; }
+.streak-dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.streak-dots li { display: grid; place-items: center; height: 30px; border: 1px solid var(--panel-line); border-radius: 8px; color: var(--muted); }
+.streak-dots li svg { width: 15px; height: 15px; }
+.streak-dots li.is-done { border-color: transparent; background: #1c69d4; color: #fff; }
+.streak-dots li.is-today { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px #7fb2f5; }
+.streak-dots li.is-prize:not(.is-done) { border-style: dashed; border-color: #7fb2f5; color: var(--accent-text); }
+.missions { margin: 0; padding: 0; list-style: none; }
+.mission { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px; }
+.mission + .mission { border-top: 1px solid var(--panel-line); }
+.mission-check { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--hairline-strong); border-radius: 50%; color: #fff; }
+.mission-check svg { width: 14px; height: 14px; }
+.mission.is-done .mission-check { border-color: #1c69d4; background: #1c69d4; }
+.mission-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mission-text strong { color: var(--ink); font-size: .9375rem; line-height: 1.25; }
+.mission-text small { color: var(--muted); font-size: .78rem; }
+.mission.is-done .mission-text strong { color: var(--muted); }
+.mission-bar { display: block; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 2px; background: var(--panel-line); }
+.mission-bar i { display: block; height: 100%; border-radius: 2px; background: #1c69d4; }
+.mission-go { padding: 8px 14px; border: 0; border-radius: var(--radius-button); background: var(--primary); color: #fff; font: 700 .8125rem/1 var(--font); text-decoration: none; cursor: pointer; }
+.mission-done { color: var(--accent-text); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.build #booster-slot { margin-bottom: 10px; }

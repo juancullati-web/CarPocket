@@ -886,6 +886,7 @@
       remote.enabled = Boolean(answer.enabled);
       remote.booster = answer.booster || null;
       remote.waiting = answer.waiting || (answer.booster ? [answer.booster] : []);
+      document.dispatchEvent(new CustomEvent("carpocket:booster", { detail: { enabled: remote.enabled, earnedToday: answer.earned_today, earnedLimit: answer.earned_limit } }));
     } catch {
       return; // Sans réponse du serveur, pas de booster : le reste du site n'en dépend pas.
     }
@@ -948,6 +949,12 @@
     if (waiting) document.getElementById("booster-tile").addEventListener("click", openStage);
   }
 
-  window.CarPocketBooster = { afterEnter, renderTile, renderDiscoveries };
+  /** Un booster vient d'arriver (série de jours) : on relit l'état du serveur. */
+  function reload() {
+    entered = false;
+    return afterEnter();
+  }
+
+  window.CarPocketBooster = { afterEnter, renderTile, renderDiscoveries, reload };
   if (state.user) afterEnter();
 })();

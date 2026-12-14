@@ -640,7 +640,7 @@ begin
   insert into public.streaks (user_id) values (p_user) on conflict (user_id) do nothing;
   select * into s from public.streaks where user_id = p_user for update;
   if s.last_day = today then
-    return jsonb_build_object('length', s.length, 'bonus', 0, 'today_bonus', s.bonus);
+    return jsonb_build_object('length', s.length, 'bonus', 0, 'today_bonus', s.bonus, 'claimed', false);
   end if;
   len := case when s.last_day = today - 1 then s.length + 1 else 1 end;
   select coalesce(sum(coins), 0) into earned from public.game_sessions
@@ -648,7 +648,12 @@ begin
   gain := greatest(0, least(10 * len, 50, p_daily - earned));
   update public.streaks set last_day = today, length = len, bonus = gain where user_id = p_user;
   if gain > 0 then perform public.wallet_add(p_user, gain); end if;
-  return jsonb_build_object('length', len, 'bonus', gain, 'today_bonus', gain);
+  return jsonb_build_object('length', len, 'bonus', gain, 'today_bonus', gain, 'claimed', true);
 end $$;
 revoke execute on function public.streak_claim(uuid, integer) from public, anon, authenticated;
 grant execute on function public.streak_claim(uuid, integer) to service_role;
+
+-- Booster de série : tous les 7 jours de série, le serveur offre un booster, en place 3 du jour
+-- (les places 1 et 2 restent celles des boosters gagnés aux jeux).
+alter table public.boosters drop constraint if exists boosters_earned_slot_check;
+alter table public.boosters add constraint boosters_earned_slot_check check (earned_slot between 1 and 3);
