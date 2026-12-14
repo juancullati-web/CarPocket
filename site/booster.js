@@ -955,6 +955,15 @@
     return afterEnter();
   }
 
-  window.CarPocketBooster = { afterEnter, renderTile, renderDiscoveries, reload };
+  /** Ouvre tout de suite un booster qui vient d'être acheté à la boutique. */
+  async function openNow(id) {
+    await reload();
+    const bought = remote.waiting.find((entry) => entry.id === id);
+    if (bought) remote.booster = bought;
+    renderTile();
+    openStage();
+  }
+
+  window.CarPocketBooster = { afterEnter, renderTile, renderDiscoveries, reload, openNow };
   if (state.user) afterEnter();
 })();

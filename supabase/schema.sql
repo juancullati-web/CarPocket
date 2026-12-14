@@ -657,3 +657,10 @@ grant execute on function public.streak_claim(uuid, integer) to service_role;
 -- (les places 1 et 2 restent celles des boosters gagnés aux jeux).
 alter table public.boosters drop constraint if exists boosters_earned_slot_check;
 alter table public.boosters add constraint boosters_earned_slot_check check (earned_slot between 1 and 3);
+
+-- Boutique : le booster remarquable (900 pièces), 1 par semaine du lundi au dimanche (heure de Paris),
+-- en place 4 du jour ; earned_week porte le lundi de la semaine et l'index unique refuse un second achat.
+alter table public.boosters add column if not exists earned_week date;
+alter table public.boosters drop constraint if exists boosters_earned_slot_check;
+alter table public.boosters add constraint boosters_earned_slot_check check (earned_slot between 1 and 4);
+create unique index if not exists boosters_rare_per_week on public.boosters (user_id, earned_week) where earned_slot = 4;

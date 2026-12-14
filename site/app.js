@@ -1416,18 +1416,21 @@ function renderRoute() {
   const profile = hash === "profil" && Boolean(state.user);
   const discover = hash === "decouvrir" && Boolean(state.user);
   const discoveries = hash === "decouvertes" && Boolean(state.user) && !isAdmin();
+  const shopPage = hash === "boutique" && Boolean(state.user) && !isAdmin();
   // Une voiture ouverte depuis une comparaison peut venir de la collection d'un ami.
   // L'administration ouvre aussi les fiches qui ne sont dans aucun deck.
   const car = carBySlug(hash) || compareCar(hash) || (isAdmin() ? catalogCar(hash) : null) || null;
-  el("library").hidden = Boolean(car || compareCars || accounts || admin || profile || discover || discoveries);
+  el("library").hidden = Boolean(car || compareCars || accounts || admin || profile || discover || discoveries || shopPage);
   el("discover").hidden = !discover;
   el("discoveries").hidden = !discoveries;
+  el("shop").hidden = !shopPage;
+  el("coin-pill").hidden = !canEdit() || isAdmin() || state.coins === undefined;
   el("profile").hidden = !profile;
   el("detail").hidden = !car;
   el("compare").hidden = !compareCars;
   el("accounts").hidden = !accounts;
   el("admin").hidden = !admin;
-  document.title = car ? `${car.name} · CarPocket` : compareCars ? "Comparaison · CarPocket" : admin ? "Administration · CarPocket" : accounts ? "Comptes · CarPocket" : profile ? "Mon profil · CarPocket" : discover ? "Collections de mes amis · CarPocket" : "CarPocket";
+  document.title = car ? `${car.name} · CarPocket` : compareCars ? "Comparaison · CarPocket" : admin ? "Administration · CarPocket" : accounts ? "Comptes · CarPocket" : profile ? "Mon profil · CarPocket" : discover ? "Collections de mes amis · CarPocket" : shopPage ? "Boutique · CarPocket" : "CarPocket";
   // Une actualisation ne doit pas effacer une note en cours de saisie.
   const active = document.activeElement;
   const typing = car && el("detail").contains(active)
@@ -1441,6 +1444,7 @@ function renderRoute() {
   if (profile) renderProfile();
   if (discover) renderDiscover();
   if (discoveries) window.CarPocketBooster?.renderDiscoveries();
+  if (shopPage) renderShop();
 }
 
 let openMissingNext = null;
@@ -2114,6 +2118,7 @@ async function claimStreak() {
   try { day.streak = await server("streak"); } catch { day.streak = null; }
   try {
     const wallet = await server("wallet");
+    setCoins(wallet.coins);
     day.today = wallet.today;
     if (wallet.daily_limit) day.limit = wallet.daily_limit;
   } catch { /* sans réponse, la mission affiche ce qu'elle sait */ }
@@ -2136,6 +2141,106 @@ document.addEventListener("carpocket:booster", (event) => {
 });
 el("missions").addEventListener("click", (event) => {
   if (event.target.closest('[data-day="add"]')) openAdd();
+});
+
+/* Les pièces : le solde dans le menu du haut, et la boutique qui les échange contre des boosters. */
+const COIN_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f5b83d"/><circle cx="12" cy="12" r="7" fill="none" stroke="#b97a12" stroke-width="1.6"/><path d="M12 8.2v7.6M9.8 10.2c0-1 1-1.6 2.2-1.6s2.2.6 2.2 1.5-.9 1.3-2.2 1.6-2.3.7-2.3 1.7 1 1.6 2.3 1.6 2.2-.6 2.2-1.6" fill="none" stroke="#7a4f06" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+const fr = (n) => Number(n).toLocaleString("fr-FR");
+
+function setCoins(coins) {
+  if (typeof coins !== "number") return;
+  state.coins = coins;
+  el("coin-count").textContent = fr(coins);
+  el("coin-pill").hidden = !canEdit() || isAdmin();
+}
+
+const shopState = { data: null, busy: "" };
+
+async function renderShop() {
+  const box = el("shop");
+  const head = `<section class="compare-head"><div class="wrap"><a class="back" href="#">‹ Mon deck</a><h1 class="display-xl">Boutique</h1></div></section>`;
+  if (!shopState.data) box.innerHTML = `${head}<section class="section"><div class="wrap"><p>Chargement…</p></div></section>`;
+  try {
+    shopState.data = await server("shop");
+  } catch {
+    box.innerHTML = `${head}<section class="section"><div class="wrap"><p class="notice failed">La boutique ne répond pas. Réessaie dans un instant.</p></div></section>`;
+    return;
+  }
+  setCoins(shopState.data.coins);
+  drawShop();
+}
+
+function drawShop() {
+  const { coins, classic, rare, enabled } = shopState.data;
+  const today = day.today ?? 0;
+  const classicLeft = Math.max(0, classic.limit - classic.today);
+  const nextMonday = new Date(`${rare.next_week}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const button = (kind, price, ok, label) => {
+    const busy = shopState.busy === kind;
+    const disabled = !enabled || !ok || busy;
+    const text = !enabled ? "Bientôt ouvert sur ton compte" : busy ? "Tirage en cours…" : !ok ? label : coins < price ? `Encore ${fr(price - coins)} pièces` : `Acheter · ${fr(price)}`;
+    return `<button type="button" class="shop-buy" data-buy="${kind}" ${disabled || coins < price ? "disabled" : ""}>${coins >= price && ok && enabled && !busy ? COIN_ICON : ""}${text}</button>`;
+  };
+  el("shop").innerHTML = `<section class="compare-head"><div class="wrap"><a class="back" href="#">‹ Mon deck</a><h1 class="display-xl">Boutique</h1></div></section>
+    <section class="section"><div class="wrap shop">
+      <div class="shop-wallet">
+        <span class="shop-coin">${COIN_ICON}</span>
+        <div><span class="dstat-label">Mon solde</span><strong>${fr(coins)} pièces</strong><small>${fr(Math.min(today, day.limit))} / ${fr(day.limit)} gagnées aujourd'hui</small></div>
+        <a class="mission-go" href="jeux/">Gagner des pièces</a>
+      </div>
+      <div class="shop-items">
+        <article class="shop-item">
+          <div class="shop-pack"><img src="booster-pack.webp" alt="" width="360" height="520"></div>
+          <div class="shop-body">
+            <h2>Booster classique</h2>
+            <p>3 voitures à découvrir, dont une remarquable.</p>
+            <p class="shop-meta">${classic.today} sur ${classic.limit} aujourd'hui</p>
+            <p class="shop-price">${COIN_ICON}${fr(classic.price)}</p>
+            ${button("classic", classic.price, classicLeft > 0, "Reviens demain")}
+          </div>
+        </article>
+        <article class="shop-item is-rare">
+          <div class="shop-pack"><img src="booster-pack.webp" alt="" width="360" height="520"><span class="shop-tag">Remarquable</span></div>
+          <div class="shop-body">
+            <h2>Booster remarquable</h2>
+            <p>3 voitures inédites, dont au moins 2 remarquables.</p>
+            <p class="shop-meta">${rare.bought ? `Pris cette semaine · revient ${nextMonday}` : "1 par semaine"}</p>
+            <p class="shop-price">${COIN_ICON}${fr(rare.price)}</p>
+            ${button("rare", rare.price, !rare.bought, "Revient lundi")}
+          </div>
+        </article>
+      </div>
+      <div class="shop-earn">
+        <h2 class="section-kicker">Gagner des pièces</h2>
+        <ul>
+          <li><strong>Jeux</strong><span>jusqu'à ${fr(day.limit)} pièces par jour</span></li>
+          <li><strong>Série de jours</strong><span>10 à 50 pièces à chaque visite quotidienne, compris dans les ${fr(day.limit)}</span></li>
+          <li><strong>7 jours de suite</strong><span>un booster offert</span></li>
+        </ul>
+      </div>
+      <p class="notice failed" id="shop-error" role="status" hidden></p>
+    </div></section>`;
+}
+
+el("shop").addEventListener("click", async (event) => {
+  const buy = event.target.closest("[data-buy]");
+  if (!buy || shopState.busy) return;
+  const kind = buy.dataset.buy;
+  shopState.busy = kind;
+  drawShop();
+  try {
+    const answer = await server(kind === "rare" ? "booster-buy" : "booster-earn");
+    setCoins(answer.coins);
+    shopState.busy = "";
+    await renderShop();
+    window.CarPocketBooster?.openNow(answer.booster?.id);
+  } catch (error) {
+    shopState.busy = "";
+    drawShop();
+    const box = el("shop-error");
+    box.textContent = error.message;
+    box.hidden = false;
+  }
 });
 
 async function showAddQuota() {

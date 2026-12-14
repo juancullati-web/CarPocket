@@ -153,7 +153,7 @@ async function boosterState(){
 }
 function renderColl(){
   const left=Math.max(0,EARN.limit-EARN.today),pct=Math.min(100,COINS/BOOST*100);
-  $('cCoins').textContent=coinsText();
+  $('cCoins').textContent=coinsText();window.setNavCoins?.(COINS);
   // Gain du jour : au plafond, on continue pour le plaisir.
   const day=$('cDay'),full=TODAY>=DAY_LIMIT;
   const serie=STREAK?` · Série de <b>${STREAK} jour${STREAK>1?'s':''}</b>`:'';

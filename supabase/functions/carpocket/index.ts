@@ -233,7 +233,7 @@ async function earnedToday(userId: string): Promise<number | null> {
 }
 
 /** Tire 3 voitures de la réserve : jamais déjà vues ni dans le deck, tant qu'il en reste. */
-async function drawTitles(boosters: Booster[]): Promise<{ titles: string[]; again: string[] } | "unreachable" | "empty"> {
+async function drawTitles(boosters: Booster[], rare = false): Promise<{ titles: string[]; again: string[] } | "unreachable" | "empty"> {
   const stock = await reserveStock();
   if (!stock) return "unreachable";
   const seenOldestFirst = [...boosters].reverse().flatMap((booster) => booster.titles);
@@ -241,6 +241,14 @@ async function drawTitles(boosters: Booster[]): Promise<{ titles: string[]; agai
   const fresh = shuffled(stock.cars.filter((car) => !seen.has(titleOfCar(car)) && !stock.inDecks.has(titleOfCar(car))));
   const discoveries = fresh.filter((car) => car.reserve_kind !== "remarkable");
   const remarkable = fresh.filter((car) => car.reserve_kind === "remarkable");
+  // Le booster remarquable de la boutique : au moins 2 voitures remarquables, toutes inédites.
+  if (rare) {
+    if (remarkable.length < 2) return "empty";
+    const third = discoveries[0] ?? remarkable[2];
+    if (!third) return "empty";
+    await growReserveIfNeeded(fresh.length - 3);
+    return { titles: [titleOfCar(third), titleOfCar(remarkable[1]), titleOfCar(remarkable[0])], again: [] };
+  }
   const picked = [...discoveries.slice(0, 2)];
   const finale = remarkable[0] ?? fresh.find((car) => !picked.includes(car));
   const chosen = picked.map(titleOfCar);
@@ -473,12 +481,62 @@ async function boosterEarn(userId: string): Promise<Answer> {
   return { status: 200, body: { booster: (await created.json())[0], earned_today: today + 1, earned_limit: EARNED_PER_DAY, coins: paid } };
 }
 
+/* La boutique : les pièces du solde contre des boosters. Le classique passe par booster-earn (2 par jour) ;
+   le remarquable coûte 900 pièces, 1 par semaine (du lundi au dimanche, heure de Paris), place 4 du jour. */
+const RARE_PRICE = 900;
+
+/** Le lundi de la semaine en cours, heure de Paris. */
+function parisWeek(): string {
+  const today = new Date(`${parisDay()}T12:00:00Z`);
+  const shift = (today.getUTCDay() + 6) % 7;
+  return new Date(today.getTime() - shift * 86400000).toISOString().slice(0, 10);
+}
+
+async function rareThisWeek(userId: string): Promise<boolean | null> {
+  const response = await rest(`boosters?user_id=eq.${userId}&earned_slot=eq.4&earned_week=eq.${parisWeek()}&select=id`);
+  return response.ok ? (await response.json()).length > 0 : null;
+}
+
+async function shop(userId: string): Promise<Answer> {
+  const [coins, today, rare, enabled] = await Promise.all([walletBalance(userId), earnedToday(userId), rareThisWeek(userId), boosterAccount(userId)]);
+  const next = new Date(Date.parse(`${parisWeek()}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10);
+  return { status: 200, body: { enabled, coins, classic: { price: BOOSTER_PRICE, today: today ?? 0, limit: EARNED_PER_DAY }, rare: { price: RARE_PRICE, bought: Boolean(rare), next_week: next } } };
+}
+
+async function buyRare(userId: string): Promise<Answer> {
+  if (!(await boosterAccount(userId))) return { status: 403, body: { error: "Les boosters ne sont pas encore ouverts sur ton compte." } };
+  const bought = await rareThisWeek(userId);
+  if (bought === null) return { status: 502, body: { error: "La boutique est injoignable." } };
+  if (bought) return { status: 429, body: { error: "Tu as déjà pris ton booster remarquable cette semaine. Il revient lundi." } };
+  const boosters = await pastBoosters(userId);
+  if (!boosters) return { status: 502, body: { error: "Les boosters sont injoignables." } };
+  const paid = await walletAdd(userId, -RARE_PRICE);
+  if (paid === null) return { status: 402, body: { error: `Il te faut ${RARE_PRICE} pièces pour ce booster.`, coins: await walletBalance(userId) } };
+  const refund = async () => await walletAdd(userId, RARE_PRICE);
+  const drawn = await drawTitles(boosters, true);
+  if (drawn === "unreachable") { await refund(); return { status: 502, body: { error: "Le catalogue est injoignable." } }; }
+  if (drawn === "empty") { await refund(); return { status: 409, body: { error: "Plus assez de voitures remarquables pour le moment : réessaie un peu plus tard." } }; }
+  const created = await rest(`boosters?select=${BOOSTER_FIELDS}`, {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ user_id: userId, titles: drawn.titles, seen_again: [], earned: true, earned_day: parisDay(), earned_slot: 4, earned_week: parisWeek() }),
+  });
+  // Deux achats simultanés : l'index unique de la semaine n'en garde qu'un, l'autre est remboursé.
+  if (!created.ok) {
+    const coins = await refund();
+    return { status: 409, body: { error: "Ce booster vient déjà d'être acheté. Recharge la page.", coins } };
+  }
+  return { status: 200, body: { booster: (await created.json())[0], coins: paid } };
+}
+
 async function memberAction(user: { id: string; role: string }, action: string, input: Record<string, unknown>): Promise<Answer | null> {
   if (action === "booster-current") return await boosterCurrent(user.id);
   if (action === "booster-earn") return await boosterEarn(user.id);
   if (action === "game-start") return await gameStart(user.id, input.game);
   if (action === "game-finish") return await gameFinish(user.id, input);
   if (action === "wallet") return await wallet(user.id);
+  if (action === "shop") return await shop(user.id);
+  if (action === "booster-buy") return await buyRare(user.id);
   if (action === "streak") return user.role === "admin" ? { status: 200, body: { length: 0, bonus: 0 } } : await streakClaim(user.id);
   if (action === "booster-open") {
     if (!validId(input.id)) return { status: 400, body: { error: "Booster invalide." } };

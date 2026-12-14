@@ -1,5 +1,5 @@
 /* Le menu du haut, le même que sur l'accueil : profil, ajout, jeux, amis. */
-import { DATA, db, avatarHtml } from "./data.js";
+import { DATA, db, avatarHtml, server } from "./data.js";
 const $ = (id) => document.getElementById(id);
 const profile = DATA.profile || {};
 const name = profile.username || "";
@@ -52,3 +52,11 @@ $("theme-toggle").addEventListener("click", () => {
     document.querySelector(".friends-link").append(badge);
   } catch { /* sans réponse, pas de pastille */ }
 })();
+
+/* Le solde de pièces, comme sur l'accueil : il mène à la boutique. Les jeux le tiennent à jour. */
+window.setNavCoins = (coins) => {
+  if (typeof coins !== "number") return;
+  $("coin-count").textContent = coins.toLocaleString("fr-FR");
+  $("coin-pill").hidden = false;
+};
+if (DATA.userId) server("wallet").then((wallet) => window.setNavCoins(wallet.coins)).catch(() => {});

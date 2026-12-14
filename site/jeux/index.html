@@ -94,6 +94,10 @@ a.btn{display:grid;place-items:center;text-decoration:none;border-radius:4px}
 .wordmark{display:inline-flex;align-items:center;gap:10px;color:#fff;font-size:1.375rem;font-weight:300;line-height:1;text-decoration:none}
 .wordmark img{flex:none;display:block}.wordmark strong{font-weight:700}
 .top-nav-actions{display:flex;align-items:center;gap:8px}
+.coin-pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 8px;border:1px solid rgba(245,184,61,.45);border-radius:999px;background:rgba(245,184,61,.1);color:#fff;font:700 .875rem/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-decoration:none}
+.coin-pill svg{width:22px;height:22px}
+:root[data-theme="light"] .coin-pill{color:#262626;background:rgba(245,184,61,.16)}
+@media (max-width:440px){.wordmark span{display:none}.top-nav-actions{gap:6px}}
 .add-icon,.nav-round,.profile-button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;padding:0;cursor:pointer;color:#fff;text-decoration:none}
 .add-icon{background:#1c69d4}.add-icon svg{width:20px;height:20px}
 .nav-round,.profile-button{border:1px solid rgba(255,255,255,.24);background:transparent}.nav-round svg{width:18px;height:18px}
@@ -152,6 +156,7 @@ body.ingame .top-nav{display:none}
       <span><strong>Car</strong>Pocket</span>
     </a>
     <div class="top-nav-actions">
+      <a class="coin-pill" id="coin-pill" href="../#boutique" aria-label="Mes pièces : ouvrir la boutique" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f5b83d"/><circle cx="12" cy="12" r="7" fill="none" stroke="#b97a12" stroke-width="1.6"/><path d="M12 8.2v7.6M9.8 10.2c0-1 1-1.6 2.2-1.6s2.2.6 2.2 1.5-.9 1.3-2.2 1.6-2.3.7-2.3 1.7 1 1.6 2.3 1.6 2.2-.6 2.2-1.6" fill="none" stroke="#7a4f06" stroke-width="1.5" stroke-linecap="round"/></svg><span id="coin-count">0</span></a>
       <a class="add-icon" href="../#ajouter" aria-label="Ajouter une voiture">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </a>
