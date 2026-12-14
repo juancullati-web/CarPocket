@@ -131,13 +131,16 @@ function itemPhotos(item, car) {
 
 /** La collection affichée : la fiche partagée, plus les choix de la personne. */
 function rebuildDeck() {
-  if (!state.viewing) state.ownTitles = new Set(state.items.map((item) => item.title));
+  const own = !state.viewing;
+  if (own) state.ownTitles = new Set(state.items.map((item) => item.title));
   const byTitle = new Map(state.catalog.map((car) => [titleOf(car), car]));
   state.cars = state.items.flatMap((item) => {
     const car = byTitle.get(item.title);
     if (!car) return [];
     return [{ ...withEditedSpecs(car, item.custom_specs, item.custom_sources), notes: item.notes || "", summary: item.custom_summary || car.summary, summaryEdited: Boolean(item.custom_summary), status: item.status || null, folderId: item.folder_id || null, added: item.added_at, customUpdated: item.custom_updated_at || null, hiddenCount: car.photos.filter((photo) => (item.hidden_photos || []).includes(photo.file)).length, photos: itemPhotos(item, car) }];
   });
+  // Les succès du profil se calculent sur sa propre collection, même pendant la visite d'un ami.
+  if (own) { state.ownCars = state.cars; state.ownFolders = state.folders.length; }
 }
 
 function pendingItems() {
@@ -723,7 +726,6 @@ function renderLibrary() {
   el("filters-dot").hidden = !filtered;
   renderFolders();
   renderGauges();
-  renderBadges();
   const all = deck();
   const query = el("search").value.trim().toLowerCase();
   const filtering = Boolean(query || state.brand || el("status-filter").value);
@@ -878,7 +880,7 @@ function deckGauges() {
   ];
 }
 
-/* Badges : calculés depuis le deck, ils ne rapportent rien. Une valeur inconnue ne compte pas. */
+/* Succès : calculés depuis le deck, ils ne rapportent rien. Une valeur inconnue ne compte pas. */
 const withStatus = (status) => (cars) => cars.filter((car) => car.status === status).length;
 const withYear = (test) => (cars) => cars.filter((car) => car.year && test(car.year)).length;
 const BADGES = [
@@ -896,28 +898,20 @@ const BADGES = [
   { name: "Propriétaire", what: "Une voiture marquée « Possédée »", goal: 1, count: withStatus("owned") },
   { name: "Pilote", what: "3 voitures marquées « Essayée »", goal: 3, count: withStatus("driven") },
   { name: "Rêveur", what: "5 voitures marquées « Rêvée »", goal: 5, count: withStatus("dream") },
-  { name: "Bien rangé", what: "3 dossiers", goal: 3, count: () => state.folders.length },
+  { name: "Bien rangé", what: "3 dossiers", goal: 3, count: () => (state.viewing ? state.ownFolders : state.folders.length) || 0 },
 ];
 const BADGE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 
-let badgesKey = "";
-
-function renderBadges() {
-  const root = el("deck-badges");
-  const cars = deck();
+/** Les succès du profil, calculés sur sa propre collection. */
+function badgesHtml() {
+  const cars = state.ownCars || [];
   const list = BADGES.map((badge) => ({ ...badge, done: Math.min(badge.goal, badge.count(cars)) }));
-  const earned = list.filter((badge) => badge.done >= badge.goal);
-  root.hidden = !cars.length;
-  const key = JSON.stringify([state.viewing?.id, list.map((badge) => badge.done)]);
-  if (root.hidden || key === badgesKey) return;
-  badgesKey = key;
-  const open = root.querySelector("details")?.open ? " open" : "";
-  root.innerHTML = `<div class="badges-head"><span class="section-kicker">${state.viewing ? "Ses badges" : "Mes badges"}</span><span class="badges-count">${earned.length} sur ${list.length}</span></div>
-    ${earned.length ? `<ul class="badge-row">${earned.map((badge) => `<li class="badge is-earned">${BADGE_ICON}${esc(badge.name)}</li>`).join("")}</ul>` : ""}
-    <details class="badges-all"${open}><summary>Tous les badges</summary><ul class="badge-list">${list.map((badge) => {
+  const earned = list.filter((badge) => badge.done >= badge.goal).length;
+  return `<div class="badges-head"><h2 class="display-sm">Mes succès</h2><span class="badges-count">${earned} sur ${list.length}</span></div>
+    <ul class="badge-list">${list.map((badge) => {
       const done = badge.done >= badge.goal;
-      return `<li class="${done ? "is-earned" : ""}"><strong>${esc(badge.name)}</strong><span>${esc(badge.what)}</span><em>${done ? "Obtenu" : `${badge.done} / ${badge.goal}`}</em></li>`;
-    }).join("")}</ul></details>`;
+      return `<li class="${done ? "is-earned" : ""}">${done ? BADGE_ICON : ""}<strong>${esc(badge.name)}</strong><span>${esc(badge.what)}</span><em>${done ? "Obtenu" : `${badge.done} / ${badge.goal}`}</em></li>`;
+    }).join("")}</ul>`;
 }
 
 let gaugesKey = "";
@@ -2448,6 +2442,7 @@ function renderProfile() {
   // Ne pas effacer une saisie en cours quand la page se rafraîchit.
   if (profileRendered && el("profile-form")) {
     el("profile-count").textContent = plural(state.ownTitles.size, "voiture");
+    if (el("profile-badges")) el("profile-badges").innerHTML = badgesHtml();
     return;
   }
   profileRendered = true;
@@ -2461,6 +2456,7 @@ function renderProfile() {
         <div class="spec-row"><dt>Rôle</dt><dd>${isAdmin() ? "Administrateur" : "Membre"}</dd></div>
         <div class="spec-row"><dt>Collection</dt><dd id="profile-count">${plural(state.ownTitles.size, "voiture")}</dd></div>
       </dl>
+      ${isAdmin() ? "" : `<section class="profile-badges" id="profile-badges">${badgesHtml()}</section>`}
       <section class="profile-sharing">
         <h2 class="display-sm">Partage</h2>
         <label class="sharing-toggle">
