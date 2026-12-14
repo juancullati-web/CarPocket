@@ -341,9 +341,29 @@ async function sessionsToday(userId: string): Promise<{ game: string; coins: num
   return today.ok ? await today.json() : [];
 }
 
+/** La série de jours : son bonus du jour compte dans le plafond quotidien. */
+async function streakToday(userId: string): Promise<{ length: number; bonus: number }> {
+  const response = await rest(`streaks?user_id=eq.${userId}&select=last_day,length,bonus`);
+  const [streak] = response.ok ? await response.json() : [];
+  if (!streak?.last_day) return { length: 0, bonus: 0 };
+  const today = parisDay();
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  if (streak.last_day === today) return { length: streak.length, bonus: streak.bonus };
+  return { length: streak.last_day === yesterday ? streak.length : 0, bonus: 0 };
+}
+
 async function wallet(userId: string): Promise<Answer> {
-  const [coins, rows] = await Promise.all([walletBalance(userId), sessionsToday(userId)]);
-  return { status: 200, body: { coins, today: rows.reduce((sum, row) => sum + row.coins, 0), daily_limit: DAILY_COINS } };
+  const [coins, rows, streak] = await Promise.all([walletBalance(userId), sessionsToday(userId), streakToday(userId)]);
+  const today = rows.reduce((sum, row) => sum + row.coins, 0) + streak.bonus;
+  return { status: 200, body: { coins, today, daily_limit: DAILY_COINS, streak: streak.length } };
+}
+
+/** Revenir chaque jour : le serveur note le jour et verse le bonus, une fois par jour. */
+async function streakClaim(userId: string): Promise<Answer> {
+  const response = await rest("rpc/streak_claim", { method: "POST", body: JSON.stringify({ p_user: userId, p_daily: DAILY_COINS }) });
+  if (!response.ok) return { status: 502, body: { error: "La série n'a pas pu être notée." } };
+  const result = await response.json();
+  return { status: 200, body: { ...result, coins: await walletBalance(userId) } };
 }
 
 async function gameStart(userId: string, game: unknown): Promise<Answer> {
@@ -390,9 +410,9 @@ async function gameFinish(userId: string, input: Record<string, unknown>): Promi
   // Plus ou moins : 5 pièces par bonne réponse, et une réponse prend au moins 1,5 seconde.
   if (session.game === "higher") cap = Math.min(cap, Math.floor(seconds / 1.5) * 5);
   // Le bonus du défi du jour ne compte qu'une fois par jour.
-  const rows = await sessionsToday(userId);
+  const [rows, streak] = await Promise.all([sessionsToday(userId), streakToday(userId)]);
   if (session.game === "daily" && rows.some((row) => row.game === "daily" && row.coins > GAMES.drag.max)) cap = Math.min(cap, GAMES.drag.max);
-  const earnedToday = rows.reduce((sum, row) => sum + row.coins, 0);
+  const earnedToday = rows.reduce((sum, row) => sum + row.coins, 0) + streak.bonus;
   const granted = Math.max(0, Math.min(asked, cap, DAILY_COINS - earnedToday));
   const closed = await rest(`game_sessions?id=eq.${input.session}&user_id=eq.${userId}&finished_at=is.null&select=id`, {
     method: "PATCH",
@@ -437,12 +457,13 @@ async function boosterEarn(userId: string): Promise<Answer> {
   return { status: 200, body: { booster: (await created.json())[0], earned_today: today + 1, earned_limit: EARNED_PER_DAY, coins: paid } };
 }
 
-async function memberAction(user: { id: string }, action: string, input: Record<string, unknown>): Promise<Answer | null> {
+async function memberAction(user: { id: string; role: string }, action: string, input: Record<string, unknown>): Promise<Answer | null> {
   if (action === "booster-current") return await boosterCurrent(user.id);
   if (action === "booster-earn") return await boosterEarn(user.id);
   if (action === "game-start") return await gameStart(user.id, input.game);
   if (action === "game-finish") return await gameFinish(user.id, input);
   if (action === "wallet") return await wallet(user.id);
+  if (action === "streak") return user.role === "admin" ? { status: 200, body: { length: 0, bonus: 0 } } : await streakClaim(user.id);
   if (action === "booster-open") {
     if (!validId(input.id)) return { status: 400, body: { error: "Booster invalide." } };
     const response = await rest(`boosters?id=eq.${input.id}&user_id=eq.${user.id}&opened_at=is.null`, {

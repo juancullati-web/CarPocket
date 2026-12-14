@@ -723,6 +723,7 @@ function renderLibrary() {
   el("filters-dot").hidden = !filtered;
   renderFolders();
   renderGauges();
+  renderBadges();
   const all = deck();
   const query = el("search").value.trim().toLowerCase();
   const filtering = Boolean(query || state.brand || el("status-filter").value);
@@ -875,6 +876,48 @@ function deckGauges() {
       mark: specMark(fastest?.car.specs.top_speed),
     },
   ];
+}
+
+/* Badges : calculés depuis le deck, ils ne rapportent rien. Une valeur inconnue ne compte pas. */
+const withStatus = (status) => (cars) => cars.filter((car) => car.status === status).length;
+const withYear = (test) => (cars) => cars.filter((car) => car.year && test(car.year)).length;
+const BADGES = [
+  { name: "Premier pas", what: "1re voiture du deck", goal: 1, count: (cars) => cars.length },
+  { name: "Collectionneur", what: "10 voitures", goal: 10, count: (cars) => cars.length },
+  { name: "Garage plein", what: "25 voitures", goal: 25, count: (cars) => cars.length },
+  { name: "Musée", what: "50 voitures", goal: 50, count: (cars) => cars.length },
+  { name: "Éclectique", what: "5 marques différentes", goal: 5, count: (cars) => new Set(cars.map((car) => car.brand).filter(Boolean)).size },
+  { name: "Grand salon", what: "10 marques différentes", goal: 10, count: (cars) => new Set(cars.map((car) => car.brand).filter(Boolean)).size },
+  { name: "Ancêtre", what: "Une voiture sortie avant 1960", goal: 1, count: withYear((year) => year < 1960) },
+  { name: "Années 80", what: "Une voiture sortie dans les années 1980", goal: 1, count: withYear((year) => year >= 1980 && year < 1990) },
+  { name: "Dernier cri", what: "Une voiture sortie en 2020 ou après", goal: 1, count: withYear((year) => year >= 2020) },
+  { name: "Cavalerie", what: "Une voiture de 500 ch ou plus", goal: 1, count: (cars) => cars.filter((car) => car.power_ch >= 500).length },
+  { name: "Hypercar", what: "Une voiture de 1 000 ch ou plus", goal: 1, count: (cars) => cars.filter((car) => car.power_ch >= 1000).length },
+  { name: "Propriétaire", what: "Une voiture marquée « Possédée »", goal: 1, count: withStatus("owned") },
+  { name: "Pilote", what: "3 voitures marquées « Essayée »", goal: 3, count: withStatus("driven") },
+  { name: "Rêveur", what: "5 voitures marquées « Rêvée »", goal: 5, count: withStatus("dream") },
+  { name: "Bien rangé", what: "3 dossiers", goal: 3, count: () => state.folders.length },
+];
+const BADGE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+
+let badgesKey = "";
+
+function renderBadges() {
+  const root = el("deck-badges");
+  const cars = deck();
+  const list = BADGES.map((badge) => ({ ...badge, done: Math.min(badge.goal, badge.count(cars)) }));
+  const earned = list.filter((badge) => badge.done >= badge.goal);
+  root.hidden = !cars.length;
+  const key = JSON.stringify([state.viewing?.id, list.map((badge) => badge.done)]);
+  if (root.hidden || key === badgesKey) return;
+  badgesKey = key;
+  const open = root.querySelector("details")?.open ? " open" : "";
+  root.innerHTML = `<div class="badges-head"><span class="section-kicker">${state.viewing ? "Ses badges" : "Mes badges"}</span><span class="badges-count">${earned.length} sur ${list.length}</span></div>
+    ${earned.length ? `<ul class="badge-row">${earned.map((badge) => `<li class="badge is-earned">${BADGE_ICON}${esc(badge.name)}</li>`).join("")}</ul>` : ""}
+    <details class="badges-all"${open}><summary>Tous les badges</summary><ul class="badge-list">${list.map((badge) => {
+      const done = badge.done >= badge.goal;
+      return `<li class="${done ? "is-earned" : ""}"><strong>${esc(badge.name)}</strong><span>${esc(badge.what)}</span><em>${done ? "Obtenu" : `${badge.done} / ${badge.goal}`}</em></li>`;
+    }).join("")}</ul></details>`;
 }
 
 let gaugesKey = "";
@@ -2084,6 +2127,19 @@ async function refreshBuildQuota() {
   el("build-quota").classList.toggle("is-empty", !left);
 }
 
+/** Revenir chaque jour : le serveur note la série et verse son bonus, une fois par jour. */
+async function claimStreak() {
+  if (!canEdit() || isAdmin()) return;
+  let streak;
+  try { streak = await server("streak"); } catch { return; }
+  if (!streak.length) return;
+  const days = `${streak.length} jour${streak.length > 1 ? "s" : ""}`;
+  el("games-meta").textContent = `Série de ${days}`;
+  if (streak.bonus > 0) {
+    showToast(`Série de <strong>${days}</strong> : +${streak.bonus} pièces pour les jeux.${streak.length < 5 ? " Reviens demain pour en gagner plus." : ""}`, { duration: 6000 });
+  }
+}
+
 async function showAddQuota() {
   const box = el("add-quota");
   const left = await addsLeft();
@@ -2266,6 +2322,7 @@ async function enterApp(session) {
   if (pendingItems().length) poll();
   window.CarPocketBooster?.afterEnter();
   refreshBuildQuota();
+  claimStreak();
   // Le bouton + du menu des jeux ouvre l'ajout d'une voiture ici.
   if (location.hash === "#ajouter") {
     history.replaceState(null, "", location.pathname + location.search);

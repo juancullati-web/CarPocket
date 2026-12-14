@@ -611,3 +611,44 @@ alter table public.game_sessions drop constraint if exists game_sessions_game_ch
 alter table public.game_sessions add constraint game_sessions_game_check check (game in ('drag', 'sprint', 'daily', 'battle', 'higher', 'chrono', 'guess'));
 alter table public.game_records drop constraint if exists game_records_board_check;
 alter table public.game_records add constraint game_records_board_check check (board in ('drag', 'sprint', 'higher', 'chrono', 'battle', 'guess'));
+
+-- Série de jours : revenir chaque jour (heure de Paris) rapporte un bonus de pièces,
+-- 10 par jour de série jusqu'à 50, compté dans le plafond quotidien des jeux.
+-- Écrit par le serveur seul via streak_claim, lisible par son titulaire.
+create table if not exists public.streaks (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  last_day date,
+  length integer not null default 0,
+  bonus integer not null default 0
+);
+alter table public.streaks enable row level security;
+revoke all on public.streaks from anon, authenticated;
+grant select on public.streaks to authenticated;
+drop policy if exists "série lisible par son titulaire" on public.streaks;
+create policy "série lisible par son titulaire" on public.streaks
+  for select to authenticated using (user_id = (select auth.uid()));
+create or replace function public.streak_claim(p_user uuid, p_daily integer) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  today date := (now() at time zone 'Europe/Paris')::date;
+  midnight timestamptz := today::timestamp at time zone 'Europe/Paris';
+  s public.streaks;
+  len integer;
+  gain integer;
+  earned integer;
+begin
+  insert into public.streaks (user_id) values (p_user) on conflict (user_id) do nothing;
+  select * into s from public.streaks where user_id = p_user for update;
+  if s.last_day = today then
+    return jsonb_build_object('length', s.length, 'bonus', 0, 'today_bonus', s.bonus);
+  end if;
+  len := case when s.last_day = today - 1 then s.length + 1 else 1 end;
+  select coalesce(sum(coins), 0) into earned from public.game_sessions
+    where user_id = p_user and finished_at >= midnight;
+  gain := greatest(0, least(10 * len, 50, p_daily - earned));
+  update public.streaks set last_day = today, length = len, bonus = gain where user_id = p_user;
+  if gain > 0 then perform public.wallet_add(p_user, gain); end if;
+  return jsonb_build_object('length', len, 'bonus', gain, 'today_bonus', gain);
+end $$;
+revoke execute on function public.streak_claim(uuid, integer) from public, anon, authenticated;
+grant execute on function public.streak_claim(uuid, integer) to service_role;

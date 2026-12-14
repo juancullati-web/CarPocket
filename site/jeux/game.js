@@ -144,8 +144,9 @@ async function credit(asked,score){
   catch(e){if(e.body&&e.body.coins!=null)COINS=e.body.coins;return {granted:0,reason:'counted'}}
 }
 let EARN={today:0,limit:2,enabled:null,busy:false};
+let STREAK=0;
 async function boosterState(){
-  try{const [a,w]=await Promise.all([server('booster-current'),server('wallet')]);COINS=w.coins||0;if(w.today!=null)TODAY=w.today;if(w.daily_limit)DAY_LIMIT=w.daily_limit;EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
+  try{await server('streak').catch(()=>null);const [a,w]=await Promise.all([server('booster-current'),server('wallet')]);COINS=w.coins||0;STREAK=w.streak||0;if(w.today!=null)TODAY=w.today;if(w.daily_limit)DAY_LIMIT=w.daily_limit;EARN.enabled=!!a.enabled;if(a.earned_today!=null)EARN.today=a.earned_today;if(a.earned_limit)EARN.limit=a.earned_limit}
   catch(e){EARN.enabled=null}
   $('discoveries-link').hidden=!EARN.enabled;
   renderColl();
@@ -155,7 +156,8 @@ function renderColl(){
   $('cCoins').textContent=coinsText();
   // Gain du jour : au plafond, on continue pour le plaisir.
   const day=$('cDay'),full=TODAY>=DAY_LIMIT;
-  day.innerHTML=full?`<b>Pièces du jour gagnées.</b> Tu peux continuer à jouer pour le plaisir : le compteur repart à minuit.`:`Aujourd'hui : <b>${TODAY} / ${DAY_LIMIT}</b> pièces`;
+  const serie=STREAK?` · Série de <b>${STREAK} jour${STREAK>1?'s':''}</b>`:'';
+  day.innerHTML=(full?`<b>Pièces du jour gagnées.</b> Tu peux continuer à jouer pour le plaisir : le compteur repart à minuit.`:`Aujourd'hui : <b>${TODAY} / ${DAY_LIMIT}</b> pièces`)+serie;
   day.classList.toggle('full',full);$('cLeft').textContent=`${left}/${EARN.limit}`;$('cFill').style.width=pct+'%';
   const b=$('openBooster');
   if(EARN.enabled===false){b.disabled=true;b.textContent='Boosters pas encore ouverts sur ton compte';return}

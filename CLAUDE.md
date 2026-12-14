@@ -61,3 +61,7 @@ Contrôles de cohérence (`scripts/sanity.py`) : à chaque génération de `cars
 Signalements : table `sheet_reports`, un compte connecté signale, seul l'admin traite.
 
 Tests : `python3 -m unittest discover -s tests`. Aperçu avec suppression : `python3 scripts/serve.py`.
+
+Badges (`BADGES` dans `site/app.js`, sous les jauges du deck) : calculés dans le navigateur depuis le deck affiché (taille, marques, année, puissance, statuts, dossiers). Ils ne rapportent rien. Une valeur inconnue ne compte pas.
+
+Série de jours : table `streaks` (lisible par son titulaire), écrite par le serveur seul via `streak_claim`, appelée par l'action `streak` à l'ouverture de l'accueil et des Jeux. Un jour (heure de Paris) de suite rapporte 10 pièces par jour de série, 50 au plus, une fois par jour ; ce bonus compte dans les 600 pièces du jour. Un jour manqué remet la série à 1. L'admin n'en a pas.

@@ -1565,3 +1565,24 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
 /* Admin : raisons de revoir une fiche */
 .admin-review { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .admin-review li { padding: 6px 10px; border-left: 3px solid #f0b429; border-radius: 6px; background: rgba(240, 180, 41, .1); color: var(--body); font-size: .8125rem; }
+
+/* Badges du deck */
+.badges { width: 100%; margin-top: 18px; text-align: left; }
+.badges-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.badges-head .section-kicker { margin: 0; }
+.badges-count { color: var(--muted); font-size: .8rem; font-weight: 700; }
+.badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border: 1px solid var(--hairline-strong); border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.badge svg { width: 14px; height: 14px; flex: none; }
+.badge.is-earned { border-color: #1c69d4; color: #1c69d4; background: rgba(28, 105, 212, .06); }
+:root[data-theme="dark"] .badge.is-earned { border-color: #7fb2f5; color: #7fb2f5; background: rgba(127, 178, 245, .08); }
+.badges-all { margin-top: 10px; }
+.badges-all summary { cursor: pointer; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.badge-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.badge-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: 10px; }
+.badge-list strong { font-size: .85rem; }
+.badge-list span { grid-column: 1; color: var(--muted); font-size: .78rem; font-weight: 300; }
+.badge-list em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.badge-list li.is-earned em { color: #1c69d4; }
+:root[data-theme="dark"] .badge-list li.is-earned em { color: #7fb2f5; }
+.badge-list li:not(.is-earned) strong { color: var(--muted); }
