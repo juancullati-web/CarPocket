@@ -27,7 +27,7 @@ $("session-button").addEventListener("click", async () => {
 /* Thème : le même réglage que le reste du site. */
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  $("theme-toggle").setAttribute("aria-label", theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre");
+  $("theme-toggle").textContent = theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre";
 }
 applyTheme(document.documentElement.dataset.theme || "dark");
 $("theme-toggle").addEventListener("click", () => {

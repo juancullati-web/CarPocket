@@ -2360,9 +2360,8 @@ function savedTheme() {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const label = theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre";
-  const button = el("theme-toggle");
-  button.setAttribute("aria-label", label);
-  button.dataset.tip = label;
+  // Le réglage vit dans le menu du profil : le libellé dit ce que fait le bouton.
+  el("theme-toggle").textContent = label;
 }
 
 el("theme-toggle").addEventListener("click", () => {

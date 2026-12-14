@@ -16,6 +16,8 @@ Site statique (GitHub Pages) d'une bibliothèque de voitures, avec comptes et co
 - Le nom reçu par un workflow n'est jamais interpolé dans une commande : il passe par une variable d'environnement.
 - Design : le style des jeux. Fond nuit en dégradé (`#33475c` → `#1a2129` → `#0b0f13`), panneaux `#111820` arrondis (14 px) à filet clair, champs arrondis (10 px), boutons à peine arrondis (4 px), pastilles pour filtres et étiquettes, un seul bleu d'action `#1c69d4` (`#7fb2f5` en accent sur fond sombre), Inter en 700 et 300. Les formes communes sont en fin de `styles.css` (« Style des jeux »). Pas de logo ni de nom de marque d'un constructeur. Sombre par défaut, clair au choix.
 
+Menu du haut (accueil et Jeux, même ordre) : logo, puis Jeux, Amis, pièces (vers la boutique), + (ajouter) et l'avatar en dernier. Le thème clair ou sombre se règle dans le menu de l'avatar.
+
 Avatars (`site/avatars`) : logos de [Simple Icons](https://simpleicons.org) en CC0, Alpine et Mercedes-Benz de Wikimedia Commons, personnages et objets de [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) sous licence MIT. Les logos restent des marques de leurs propriétaires.
 
 PWA : `site/manifest.webmanifest` et `site/sw.js`. Le service worker ne met jamais en cache les appels Supabase. Il sert réseau d'abord pour les pages, et cache d'abord pour `photos/` et `avatars/`.
