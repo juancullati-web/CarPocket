@@ -43,7 +43,7 @@ const byId=id=>CARS.find(c=>c.id===id)||DATA.cards.find(c=>c.id===id);
 const full=c=>c.name;
 let S={best:{},bestS:{},sel:DATA.racers[0]?DATA.racers[0].id:null,mode:'drag'};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')S=Object.assign(S,s)}catch(e){}
-S.bestS=S.bestS||{};S.ghost=S.ghost||{};delete S.coins;S.mode=['sprint','battle','higher','chrono'].includes(S.mode)?S.mode:'drag';S.daily=S.daily||{};
+S.bestS=S.bestS||{};S.ghost=S.ghost||{};delete S.coins;S.mode=['sprint','guess','higher','chrono'].includes(S.mode)?S.mode:'drag';S.daily=S.daily||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const isSprint=()=>S.mode==='sprint';
@@ -61,7 +61,7 @@ const HOW={
  drag:[['Attends le vert','avant d\'accélérer. Partir avant, c\'est perdu.'],['Garde l\'accélérateur enfoncé','et tire le levier séquentiel (+) quand les voyants passent au bleu.'],['Gagne des pièces','à échanger contre des boosters CarPocket.']],
  higher:[['Une voiture, une caractéristique','puissance, vitesse, poids, cylindrée ou année.'],['Devine si la suivante fait plus ou moins','avant de voir sa valeur.'],['Enchaîne les bonnes réponses','pour battre ton record de série.']],
  chrono:[['4 voitures dans le désordre','tirées du catalogue CarPocket.'],['Touche-les de la plus ancienne à la plus récente.','1 point par voiture bien placée.'],['5 manches, 20 points','à aller chercher.']],
- battle:[['Ton paquet contre celui du rival','5 cartes chacun : ton deck d\'abord, complété par le catalogue.'],['Choisis la caractéristique','où ta carte est la plus forte : puissance, vitesse, poids, cylindrée ou année.'],['La meilleure valeur rafle les deux cartes.','Une valeur non renseignée d\'un côté : la manche est nulle.']],
+ guess:[['Une photo du catalogue','part d\'un détail et se dézoome en 8 secondes.'],['Choisis parmi 4 noms','le plus tôt possible : jusqu\'à 100 points par photo.'],['10 photos par partie','et 6 pièces par bonne réponse.']],
  sprint:[['Accélérateur et frein','La boîte est automatique, la voiture suit la route.'],['Freine avant chaque virage','pour passer sous la vitesse conseillée. Trop vite, c\'est la sortie de route.'],['Gagne des pièces','à échanger contre des boosters. Les voitures agiles ont leur chance.']]
 };
 /* Défi du jour : une voiture de ton deck, un chrono de référence simulé (pilotage propre) */
@@ -88,13 +88,13 @@ function renderDaily(){
 }
 let CH=null;
 const PITCH={drag:'Un départ au feu vert, cinq rapports, 402 mètres : chaque centième compte.',sprint:'Un kilomètre de virages de nuit. Freine au bon moment, sans dépasser la limite.',
-  battle:'Ta carte contre celle du rival : choisis la caractéristique qui fera la différence.',higher:'Plus puissante ? Plus lourde ? Enchaîne les bons pronostics.',chrono:'Remets les voitures dans l\'ordre de leur sortie.'};
+  guess:'Une photo zoomée sur un détail : reconnais la voiture avant qu\'elle ne se dévoile.',higher:'Plus puissante ? Plus lourde ? Enchaîne les bons pronostics.',chrono:'Remets les voitures dans l\'ordre de leur sortie.'};
 function chips(){
   const mb=window.Mini?window.Mini.best():{best:0,chrono:0};
   const bd=Object.values(S.best),bs=Object.values(S.bestS);
   const c={drag:[['Durée','≈ 15 s'],['Record',bd.length?Math.min(...bd).toFixed(2)+' s':'—']],
     sprint:[['Parcours','1 km · 7 virages'],['Record',bs.length?Math.min(...bs).toFixed(2)+' s':'—']],
-    battle:[['Paquet','10 cartes'],['Durée','≈ 3 min']],higher:[['Record',mb.best+' d\'affilée']],chrono:[['Manches','5'],['Record',mb.chrono+'/20']]}[S.mode];
+    guess:[['Photos','10'],['Record',(mb.guess||0)+' pts']],higher:[['Record',mb.best+' d\'affilée']],chrono:[['Manches','5'],['Record',mb.chrono+'/20']]}[S.mode];
   return c.map(([k,v])=>`<span>${k} <b>${v}</b></span>`).join('');
 }
 function renderDeck(){
@@ -109,19 +109,19 @@ function renderDeck(){
   }).join('')+(missing>0?`<p class="dnote">${missing} voiture${missing>1?'s':''} de ton deck ne peu${missing>1?'vent':'t'} pas courir : il leur manque la puissance ou le poids. Complète leur fiche pour les aligner.</p>`:'')
   :`<p class="dnote">Pour courir, ajoute à ton deck une voiture dont la puissance et le poids sont renseignés.</p>`;
   $('how').innerHTML=HOW[S.mode].map(h=>`<li><span><b>${h[0]}</b> ${h[1]}</span></li>`).join('');
-  const bt=['battle','higher','chrono'].includes(S.mode);$('pickSec').hidden=bt;
+  const bt=['guess','higher','chrono'].includes(S.mode);$('pickSec').hidden=bt;
   $('sPitch').textContent=PITCH[S.mode];$('sChips').innerHTML=chips();
   renderDaily();
   const car=byId(S.sel);
   $('start').disabled=!bt&&!car;
-  $('start').textContent=bt?{battle:'Lancer la bataille',higher:'Jouer',chrono:'Jouer'}[S.mode]:car?`Lancer · ${car.name}`:'Aucune voiture prête';
+  $('start').textContent=bt?{guess:'Jouer',higher:'Jouer',chrono:'Jouer'}[S.mode]:car?`Lancer · ${car.name}`:'Aucune voiture prête';
 }
 window.showScreen=(id)=>{if(id==='garage'){goHome()}show(id)};
 $('deck').addEventListener('click',e=>{
   const b=e.target.closest('.carrow');if(!b||b.getAttribute('aria-disabled'))return;
   S.sel=b.dataset.id;save();renderDeck();
 });
-const TITLES={drag:'Drag race',sprint:'Sprint',battle:'Bataille de cartes',higher:'Plus ou moins',chrono:'Chronologie'};
+const TITLES={drag:'Drag race',sprint:'Sprint',guess:'Devine la voiture',higher:'Plus ou moins',chrono:'Chronologie'};
 function openSetup(m){S.mode=m;save();renderDeck();$('sTitle').textContent=TITLES[m];const t=document.querySelector(`.gtile[data-m="${m}"] svg`);$('sArt').innerHTML=t?t.outerHTML:'';$('home').hidden=true;$('setup').hidden=false;document.body.classList.add('ingame');window.scrollTo(0,0)}
 function goHome(){$('setup').hidden=true;$('home').hidden=false;document.body.classList.remove('ingame');renderHome();window.scrollTo(0,0)}
 for(const id of ['modes','modes2'])$(id).addEventListener('click',e=>{const b=e.target.closest('.gtile');if(b)openSetup(b.dataset.m)});
@@ -183,9 +183,9 @@ $('boQuit').addEventListener('click',()=>window.showScreen('garage'));$('boDone'
 window.CPS={get coins(){return COINS}};
 
 /* ---------- classement entre amis ---------- */
-const BOARDS=[['drag','Drag race'],['sprint','Sprint'],['higher','Plus ou moins'],['chrono','Chronologie'],['battle','Bataille'],['deck','Collection']];
+const BOARDS=[['drag','Drag race'],['sprint','Sprint'],['higher','Plus ou moins'],['chrono','Chronologie'],['guess','Devine la voiture'],['deck','Collection']];
 let RANK=null,BOARD='drag';
-const fmtBest=(b,v)=>b==='drag'||b==='sprint'?(+v).toFixed(2).replace('.',',')+' s':b==='higher'?`série de ${v}`:b==='chrono'?`${v} / 20`:b==='battle'?`${v} victoire${v>1?'s':''}`:`${v} voiture${v>1?'s':''}`;
+const fmtBest=(b,v)=>b==='drag'||b==='sprint'?(+v).toFixed(2).replace('.',',')+' s':b==='higher'?`série de ${v}`:b==='chrono'?`${v} / 20`:b==='guess'?`${v} pts`:`${v} voiture${v>1?'s':''}`;
 async function renderRanking(){
   const box=$('rankList');
   $('rankTabs').innerHTML=BOARDS.map(([k,l])=>`<button type="button" data-board="${k}" aria-pressed="${k===BOARD}">${l}</button>`).join('');
@@ -209,9 +209,10 @@ function renderHome(){
   $('recSprint').textContent=bs.length?`Record ${Math.min(...bs).toFixed(2)} s`:'Pas encore de record';
   $('recHigher').textContent=`Record : ${mb.best} d'affilée`;
   $('recChrono').textContent=`Record : ${mb.chrono}/20`;
+  $('recGuess').textContent=mb.guess?`Record : ${mb.guess} pts`:'Pas encore de record';
   renderDaily();
 }
-function show(id){if(id!=='race'&&R&&R.phase!=='done'&&!$('race').hidden){R.phase='done';cancelAnimationFrame(raf)}for(const s of ['garage','race','result','battle','mini','booster'])$(s).hidden=s!==id;document.body.dataset.screen=id;document.body.classList.toggle('racing',id==='race');document.body.classList.toggle('ingame',id!=='garage'||!$('setup').hidden);window.scrollTo(0,0)}
+function show(id){if(id!=='race'&&R&&R.phase!=='done'&&!$('race').hidden){R.phase='done';cancelAnimationFrame(raf)}for(const s of ['garage','race','result','mini','booster'])$(s).hidden=s!==id;document.body.dataset.screen=id;document.body.classList.toggle('racing',id==='race');document.body.classList.toggle('ingame',id!=='garage'||!$('setup').hidden);window.scrollTo(0,0)}
 
 /* ================= Scène 3D ================= */
 let T=null, G=null, loading=null;
@@ -1229,7 +1230,7 @@ function finish(fault){
   showResult({game,coins,score,tone:win?'win':'lose',title:rTitle,why:rWhy,rows,reward:!rw.hidden,againLabel:R.challenge?'Retenter le défi':'Revanche',backLabel:'Changer de voiture',
     again:()=>{CH=R&&R.challenge||null;startRace()},back:()=>{renderDeck();show('garage')}});
 }
-$('start').addEventListener('click',()=>{if(S.mode==='battle'){window.Battle&&window.Battle.start();return}if(S.mode==='higher'){window.Mini&&window.Mini.higher();return}if(S.mode==='chrono'){window.Mini&&window.Mini.chrono();return}startRace()});
+$('start').addEventListener('click',()=>{if(S.mode==='guess'){window.Mini&&window.Mini.guess();return}if(S.mode==='higher'){window.Mini&&window.Mini.higher();return}if(S.mode==='chrono'){window.Mini&&window.Mini.chrono();return}startRace()});
 $('again').addEventListener('click',()=>RES.again&&RES.again());
 $('back').addEventListener('click',()=>{sndStop();RES.back?RES.back():window.showScreen('garage')});
 $('rHome').addEventListener('click',()=>{sndStop();window.showScreen('garage')});

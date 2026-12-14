@@ -507,7 +507,7 @@ create policy "pièces lisibles par leur titulaire" on public.wallets
 create table if not exists public.game_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
-  game text not null check (game in ('drag', 'sprint', 'daily', 'battle', 'higher', 'chrono')),
+  game text not null check (game in ('drag', 'sprint', 'daily', 'battle', 'higher', 'chrono', 'guess')),
   started_at timestamptz not null default now(),
   finished_at timestamptz,
   coins integer not null default 0 check (coins >= 0)
@@ -565,7 +565,7 @@ create trigger deck_items_daily_limit before insert on public.deck_items
 -- à la clôture d'une partie (game-finish). Lisible comme une collection : par soi, l'admin, ou si partagée.
 create table if not exists public.game_records (
   user_id uuid not null references public.profiles (id) on delete cascade,
-  board text not null check (board in ('drag', 'sprint', 'higher', 'chrono', 'battle')),
+  board text not null check (board in ('drag', 'sprint', 'higher', 'chrono', 'battle', 'guess')),
   best numeric not null check (best >= 0),
   car text check (car is null or car ~ '^[a-z0-9-]{1,120}$'),
   achieved_at timestamptz not null default now(),
@@ -594,7 +594,7 @@ begin
     achieved_at = now()
   where p_board = 'battle'
     or (p_board in ('drag', 'sprint') and excluded.best < public.game_records.best)
-    or (p_board in ('higher', 'chrono') and excluded.best > public.game_records.best);
+    or (p_board in ('higher', 'chrono', 'guess') and excluded.best > public.game_records.best);
   select best into kept from public.game_records where user_id = p_user and board = p_board;
   return kept;
 end $$;
@@ -605,3 +605,9 @@ create or replace view public.collection_sizes with (security_invoker = true) as
   select user_id, count(*)::integer as cars from public.deck_items group by user_id;
 revoke all on public.collection_sizes from anon;
 grant select on public.collection_sizes to authenticated;
+
+-- « Devine la voiture » remplace la bataille : les bases déjà créées acceptent la nouvelle épreuve.
+alter table public.game_sessions drop constraint if exists game_sessions_game_check;
+alter table public.game_sessions add constraint game_sessions_game_check check (game in ('drag', 'sprint', 'daily', 'battle', 'higher', 'chrono', 'guess'));
+alter table public.game_records drop constraint if exists game_records_board_check;
+alter table public.game_records add constraint game_records_board_check check (board in ('drag', 'sprint', 'higher', 'chrono', 'battle', 'guess'));

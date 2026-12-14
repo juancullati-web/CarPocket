@@ -311,6 +311,8 @@ const GAMES: Record<string, { min: number; max: number }> = {
   battle: { min: 20, max: 60 },
   higher: { min: 2, max: 150 },
   chrono: { min: 15, max: 60 },
+  // Devine la voiture : 10 photos, 6 pièces par bonne réponse.
+  guess: { min: 15, max: 60 },
 };
 
 /** Minuit à Paris, en heure universelle. */
@@ -354,7 +356,7 @@ async function gameStart(userId: string, game: unknown): Promise<Answer> {
 }
 
 /* Les classements : l'épreuve doit correspondre à la partie ouverte, et le résultat rester possible. */
-const BOARDS: Record<string, string[]> = { drag: ["drag"], sprint: ["sprint"], daily: ["drag", "sprint"], higher: ["higher"], chrono: ["chrono"], battle: ["battle"] };
+const BOARDS: Record<string, string[]> = { drag: ["drag"], sprint: ["sprint"], daily: ["drag", "sprint"], higher: ["higher"], chrono: ["chrono"], battle: ["battle"], guess: ["guess"] };
 
 async function recordScore(userId: string, game: string, seconds: number, score: unknown): Promise<{ board: string; best: number } | null> {
   if (!score || typeof score !== "object" || seconds < GAMES[game].min) return null;
@@ -368,6 +370,8 @@ async function recordScore(userId: string, game: string, seconds: number, score:
   if (board === "higher" && (!Number.isInteger(number) || number > Math.floor(seconds / 1.5))) return null;
   if (board === "chrono" && (!Number.isInteger(number) || number > 20)) return null;
   if (board === "battle" && number !== 1) return null;
+  // 10 photos, 100 points au plus chacune.
+  if (board === "guess" && (!Number.isInteger(number) || number > 1000)) return null;
   const slug = typeof car === "string" && /^[a-z0-9-]{1,120}$/.test(car) && (board === "drag" || board === "sprint") ? car : null;
   const response = await rest("rpc/game_record", { method: "POST", body: JSON.stringify({ p_user: userId, p_board: board, p_value: Math.round(number * 1000) / 1000, p_car: slug }) });
   if (!response.ok) return null;

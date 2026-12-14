@@ -51,6 +51,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .coll .btn{border-radius:4px}.coll .btn:disabled{background:#26303a;color:var(--mist)}
 .cnote{margin:0;font-size:.8125rem;color:var(--mist)}.cday{margin:0;font-size:.875rem;color:var(--mist)}.cday b{color:#fff}.cday.full{padding:10px 12px;border-radius:10px;background:rgba(53,208,127,.12);color:#c9f2dc}.cday.full b{color:#35d07f}:root[data-theme="light"] #garage .cday b{color:#1a2129}:root[data-theme="light"] #garage .cday.full{color:#1d6b43}#collMsg{color:var(--red)}
 .dnote{margin:4px 0 0;font-size:.8125rem;color:var(--mist)}
+/* Devine la voiture */
+.gframe{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#0b0f13;border:1px solid rgba(255,255,255,.12)}
+.gframe img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
+.gpts{position:absolute;top:10px;right:10px;min-width:54px;padding:6px 10px;border-radius:999px;background:rgba(11,15,19,.75);color:#fff;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.gpts.ok{background:#35d07f;color:#0b0f13}.gpts.ko{background:#ff5e7e}
+.gopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.gopt{min-height:58px;padding:8px 10px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:#111820;color:#fff;font:700 .875rem/1.25 var(--sans);text-align:center;cursor:pointer}
+.gopt:active{transform:scale(.98)}.gopt.ok{background:#35d07f;border-color:#35d07f;color:#0b0f13}.gopt.ko{background:#ff5e7e;border-color:#ff5e7e}
+.gopt:disabled{cursor:default}
 .rtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.rtabs::-webkit-scrollbar{display:none}
 .rtabs button{flex:none;min-height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.06);color:#fff;font:700 .8125rem var(--sans);cursor:pointer}
 .rtabs button[aria-pressed=true]{background:#1c69d4;border-color:#1c69d4}
@@ -310,7 +319,7 @@ body.ingame .top-nav{display:none}
     </div>
     <div class="sect"><h2>Cartes et quiz</h2>
       <div class="gtiles" id="modes2">
-        <button class="gtile wide" data-m="battle"><svg viewBox="0 0 120 110" aria-hidden="true"><rect width="120" height="110" fill="#14243a"/><g transform="translate(46 58) rotate(-14)"><rect x="-22" y="-32" width="44" height="62" rx="4" fill="#101a24" stroke="#7fb2f5"/><path d="M0-12l8 5-4 2.5L0-7z" fill="#7fb2f5"/><path d="M0-12l-8 5 4 2.5L0-7z" fill="#1c69d4"/></g><g transform="translate(74 54) rotate(10)"><rect x="-22" y="-32" width="44" height="62" rx="4" fill="#1c69d4"/><rect x="-19" y="-29" width="38" height="56" rx="2" fill="#f4f5f3"/><rect x="-16" y="-18" width="32" height="18" fill="#24507f"/><g fill="#cfd7de"><rect x="-16" y="4" width="32" height="5"/><rect x="-16" y="11" width="32" height="5"/><rect x="-16" y="18" width="32" height="5"/></g><rect x="-16" y="4" width="32" height="5" fill="#35d07f"/></g></svg><span class="tx"><b>Bataille de cartes</b><small>Ta carte contre celle du rival : la meilleure caractéristique rafle tout.</small><em>Ton deck contre le rival</em></span></button>
+        <button class="gtile wide" data-m="guess"><svg viewBox="0 0 120 110" aria-hidden="true"><rect width="120" height="110" fill="#14243a"/><rect x="14" y="18" width="92" height="62" rx="6" fill="#0e1720" stroke="#26303a"/><path d="M22 66q4-14 18-16l14-2q10-12 24-12l10 1q10 3 16 10l2 19z" fill="#24507f"/><circle cx="40" cy="68" r="7" fill="#0b0f13" stroke="#7fb2f5" stroke-width="2"/><circle cx="84" cy="68" r="7" fill="#0b0f13" stroke="#7fb2f5" stroke-width="2"/><circle cx="66" cy="44" r="17" fill="none" stroke="#fff" stroke-width="4"/><path d="M78 56l12 12" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="14" y="88" width="42" height="12" rx="6" fill="#1c69d4"/><rect x="64" y="88" width="42" height="12" rx="6" fill="#26303a"/></svg><span class="tx"><b>Devine la voiture</b><small>Une photo zoomée sur un détail : reconnais la voiture avant qu'elle ne se dévoile.</small><em id="recGuess">Pas encore de record</em></span></button>
         <button class="gtile" data-m="higher"><svg viewBox="0 0 160 80" aria-hidden="true"><rect width="160" height="80" fill="#1b2430"/><path d="M58 36 80 12l22 24H88v6H72v-6z" fill="#35d07f"/><path d="M58 44 80 68l22-24H88v-6H72v6z" fill="#ff5e7e"/><text x="24" y="46" font-size="12" font-weight="700" fill="#a7b1bb" font-family="Inter,sans-serif">478</text><text x="114" y="46" font-size="12" font-weight="700" fill="#7fb2f5" font-family="Inter,sans-serif">?</text></svg><span class="tx"><b>Plus ou moins</b><small>Enchaîne les bons pronostics</small><em id="recHigher"></em></span></button>
         <button class="gtile" data-m="chrono"><svg viewBox="0 0 160 80" aria-hidden="true"><rect width="160" height="80" fill="#1b2430"/><path d="M14 46H146" stroke="#5b6670" stroke-width="3"/><g font-family="Inter,sans-serif" font-size="9" font-weight="700" text-anchor="middle"><circle cx="30" cy="46" r="6" fill="#7fb2f5"/><text x="30" y="30" fill="#a7b1bb">1927</text><circle cx="62" cy="46" r="6" fill="#7fb2f5"/><text x="62" y="30" fill="#a7b1bb">1948</text><circle cx="98" cy="46" r="6" fill="#7fb2f5"/><text x="98" y="30" fill="#a7b1bb">1987</text><circle cx="130" cy="46" r="6" fill="#1c69d4" stroke="#fff" stroke-width="2"/><text x="130" y="30" fill="#fff">?</text></g></svg><span class="tx"><b>Chronologie</b><small>Remets les voitures dans l'ordre</small><em id="recChrono"></em></span></button>
       </div>
@@ -506,15 +515,6 @@ button.srow:active{background:#d4e4f8}
 #bMsg strong.win{color:#35d07f}#bMsg strong.lose{color:#ff5e7e}#bMsg strong.tie{color:#ffb020}
 .bnote{font-size:.6875rem;color:var(--mist);margin:auto 0 0}
 </style>
-<main id="battle" class="gscreen" hidden>
-  <div class="gbar"><button class="gquit" id="bQuit">‹ Quitter</button><p class="gtitle">Bataille</p><div class="gchip" id="bScore"></div></div>
-  <p id="bPot"></p>
-  <div class="btable"><div id="bMe"></div><div><div id="bAi"></div><p class="bvs" id="bVs">Carte du rival</p></div></div>
-  <p class="gmsg" id="bMsg" aria-live="polite"></p>
-  <button class="btn" id="bNext" hidden>Manche suivante</button>
-  <p class="bnote">Valeurs des fiches CarPocket (Wikipédia et listes de référence), photos Wikimedia Commons. Une valeur non renseignée ne peut pas être choisie.</p>
-</main>
-
 <style>
 
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -611,7 +611,6 @@ button.srow:active{background:#d4e4f8}
 <script type="importmap">{"imports":{"./data.js":"./data.js?v=__VERSION__","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="nav.js?v=__VERSION__"></script>
 <script type="module" src="game.js?v=__VERSION__"></script>
-<script type="module" src="battle.js?v=__VERSION__"></script>
 <script type="module" src="minigames.js?v=__VERSION__"></script>
 </body>
 </html>
