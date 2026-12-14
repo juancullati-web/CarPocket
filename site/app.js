@@ -362,32 +362,22 @@ function shuffled(list) {
 
 function showroomStats(car) {
   const stats = [];
-  if (car.power_ch) stats.push({ value: car.power_ch, unit: "ch", label: "Puissance", star: car.specs.power });
-  const ratio = ratioOf(car);
-  if (ratio) stats.push({ value: ratio, unit: "ch/t", label: "Poids/puissance", star: car.specs.power });
+  if (car.power_ch) stats.push({ value: car.power_ch, unit: "ch", star: car.specs.power });
   const speed = car.specs.top_speed;
   const kmh = speed && parseInt(speed.value, 10);
-  if (kmh) stats.push({ value: kmh, unit: "km/h", label: "Vitesse maximale", star: speed });
-  else if (car.weight_kg) stats.push({ value: car.weight_kg, unit: "kg", label: "Poids", star: car.specs.weight });
+  if (kmh) stats.push({ value: kmh, unit: "km/h", star: speed });
+  if (car.weight_kg) stats.push({ value: car.weight_kg, unit: "kg", star: car.specs.weight });
   return stats;
-}
-
-function showroomCompareButton(car) {
-  const selected = state.compare.includes(car.slug);
-  return `<button type="button" class="button button-on-dark" data-compare="${esc(car.slug)}" data-tip="${selected ? "Retirer cette voiture de la comparaison" : "Ajouter cette voiture à la comparaison"}" aria-pressed="${selected}">${selected ? "Sélectionnée ✓" : "Comparer"}</button>`;
 }
 
 function showroomCopy(car) {
   const eyebrow = [car.brand, car.year].filter(Boolean).join(" · ");
-  return `<p class="label">${esc(eyebrow)}</p>
-    <h1 class="display-xl">${esc(car.name)}</h1>
-    <dl class="showroom-stats">${showroomStats(car).map((stat) => `<div>
-      <dd><span data-count="${stat.value}">${stat.value}</span> ${stat.unit}${specMark(stat.star)}</dd>
-      <dt>${stat.label}</dt>
-    </div>`).join("")}</dl>
-    <div class="showroom-actions">
-      <a class="button button-primary" href="#${esc(car.slug)}">Voir la fiche</a>
-      <span id="showroom-compare">${showroomCompareButton(car)}</span>
+  const status = CAR_STATUS[car.status] ? `<span class="feature-status">${CAR_STATUS[car.status]}</span>` : "";
+  return `<p class="feature-eyebrow">${esc(eyebrow)}${status}</p>
+    <h1 class="feature-name">${esc(car.name)}</h1>
+    <div class="feature-foot">
+      <ul class="feature-chips">${showroomStats(car).map((stat) => `<li><span data-count="${stat.value}">${stat.value}</span> ${stat.unit}${specMark(stat.star)}</li>`).join("")}</ul>
+      <span class="feature-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </div>`;
 }
 
@@ -415,6 +405,9 @@ function showSlide(index) {
     photo.classList.toggle("is-active", active);
     photo.alt = active ? car.name : "";
   });
+  const link = el("feature-link");
+  link.href = `#${car.slug}`;
+  link.setAttribute("aria-label", `Voir la fiche : ${car.name}`);
   const copy = el("showroom-copy");
   copy.innerHTML = showroomCopy(car);
   copy.classList.remove("is-entering");
@@ -435,7 +428,9 @@ function setShowroomPaused(paused) {
   el("hero").classList.toggle("is-paused", paused);
   const button = el("showroom-pause");
   if (button) {
-    button.textContent = paused ? "▶" : "❚❚";
+    button.innerHTML = paused
+      ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
     button.setAttribute("aria-label", paused ? "Reprendre le défilement" : "Mettre le défilement en pause");
   }
 }
@@ -445,48 +440,25 @@ function renderHero() {
   const hero = el("hero");
   hero.hidden = !available.length;
   const key = available.map((c) => `${c.slug}:${c.photos[0].file}`).sort().join(",");
-  if (key === showroom.key) {
-    const current = showroom.cars[showroom.index];
-    const slot = el("showroom-compare");
-    if (current && slot) slot.innerHTML = showroomCompareButton(current);
-    return;
-  }
+  if (key === showroom.key) return;
   showroom.key = key;
   if (!available.length) return;
   showroom.cars = shuffled(available).slice(0, SHOWROOM_MAX);
   const several = showroom.cars.length > 1;
-  hero.innerHTML = `${showroom.cars.map((car) => `<img class="showroom-photo" src="${esc(car.photos[0].file)}" alt="">`).join("")}
-    <div class="showroom-scrim"></div>
-    <div class="wrap showroom-inner">
+  // Une carte « À la une » : toucher ouvre la fiche, glisser passe à la suivante.
+  hero.innerHTML = `<div class="wrap"><div class="feature">
+      ${showroom.cars.map((car) => `<img class="showroom-photo" src="${esc(car.photos[0].file)}" alt="">`).join("")}
+      <div class="showroom-scrim"></div>
+      <a class="feature-link" id="feature-link" href="#"></a>
+      <div class="feature-top">
+        <span class="feature-kicker">À la une</span>
+        ${several ? `<div class="showroom-segments">${showroom.cars.map((car, i) => `<button type="button" class="showroom-segment" data-slide="${i}" aria-label="Voir ${esc(car.name)}"><span class="showroom-fill"></span></button>`).join("")}</div>
+        <button type="button" class="feature-pause" id="showroom-pause"></button>` : ""}
+      </div>
       <div class="showroom-copy" id="showroom-copy"></div>
-      ${several ? `<div class="showroom-controls">
-        <div class="showroom-segments">${showroom.cars.map((car, i) => `<button type="button" class="showroom-segment" data-slide="${i}" aria-label="Voir ${esc(car.name)}"><span class="showroom-fill"></span></button>`).join("")}</div>
-        <div class="showroom-buttons">
-          <button type="button" class="showroom-button" id="showroom-size"></button>
-          <button type="button" class="showroom-button" id="showroom-pause"></button>
-          <button type="button" class="showroom-button" data-step="-1" aria-label="Voiture précédente">‹</button>
-          <button type="button" class="showroom-button" data-step="1" aria-label="Voiture suivante">›</button>
-        </div>
-      </div>` : ""}
-    </div>`;
-  applyShowroomSize();
+    </div></div>`;
   setShowroomPaused(calmMotion());
   showSlide(0);
-}
-
-/** Grand à la découverte, discret ensuite : le deck reste près du haut de la page. */
-function applyShowroomSize() {
-  const saved = load("showroomSize", null);
-  const compact = saved === "compact";
-  el("hero").classList.toggle("is-compact", compact);
-  const toggle = el("showroom-size");
-  if (toggle) {
-    const label = compact ? "Agrandir le carrousel" : "Réduire le carrousel";
-    toggle.textContent = compact ? "⤢" : "⤡";
-    toggle.setAttribute("aria-label", label);
-    toggle.dataset.tip = label;
-  }
-  if (saved === null) save("showroomSize", "compact");
 }
 
 el("hero").addEventListener("animationend", (event) => {
@@ -722,6 +694,7 @@ function renderLibrary() {
   window.CarPocketBooster?.renderTile();
   // La présentation ne sert qu'à qui n'a encore aucune voiture.
   el("intro-text").hidden = deck().length > 0;
+  el("app-intro").hidden = deck().length > 0;
   const filtered = Boolean(el("status-filter").value) || el("sort").value !== "added";
   el("filters-dot").hidden = !filtered;
   renderFolders();
@@ -808,76 +781,35 @@ function renderAll() {
   renderRoute();
 }
 
-/* Compteurs du deck */
-const GAUGE_SWEEP = 240;
-
-function gaugePoint(radius, angle) {
-  const radians = (angle - 90) * Math.PI / 180;
-  return `${(60 + radius * Math.cos(radians)).toFixed(2)} ${(60 + radius * Math.sin(radians)).toFixed(2)}`;
-}
-
-function gaugeHtml({ value, unit, max, label, detail, tip, mark = "" }) {
-  const start = -GAUGE_SWEEP / 2;
-  const share = value === null ? 0 : Math.min(value / max, 1);
-  const arc = `M ${gaugePoint(50, start)} A 50 50 0 1 1 ${gaugePoint(50, -start)}`;
-  const ticks = Array.from({ length: 9 }, (_, i) => {
-    const angle = start + GAUGE_SWEEP * i / 8;
-    return `<path d="M ${gaugePoint(43, angle)} L ${gaugePoint(i % 2 ? 40 : 37, angle)}"/>`;
-  }).join("");
-  const reading = value === null ? "Non renseigné" : `${value} ${unit}`;
-  return `<div class="gauge" data-tip="${esc(tip)}">
-    <svg viewBox="0 0 120 112" role="img" aria-label="${esc(`${label} : ${reading}. ${detail}`)}">
-      <path class="gauge-track" d="${arc}" pathLength="100"/>
-      <path class="gauge-fill" d="${arc}" pathLength="100" data-share="${share * 100}" stroke-dasharray="0 100"/>
-      <g class="gauge-ticks">${ticks}</g>
-      <text class="gauge-scale" x="${gaugePoint(35, start).split(" ")[0]}" y="104" text-anchor="middle">0</text>
-      <text class="gauge-scale" x="${gaugePoint(35, -start).split(" ")[0]}" y="104" text-anchor="middle">${max}</text>
-      <g class="gauge-needle" data-angle="${start + GAUGE_SWEEP * share}" style="transform: rotate(${start}deg)">
-        <path d="M 58.5 66 L 60 22 L 61.5 66 Z"/>
-      </g>
-      <circle class="gauge-hub" cx="60" cy="60" r="4"/>
-      <text class="gauge-value" x="60" y="89" text-anchor="middle">${value === null ? "–" : value}</text>
-      <text class="gauge-unit" x="60" y="101" text-anchor="middle">${esc(unit)}</text>
-    </svg>
-    <p class="gauge-label">${esc(label)}${mark}</p>
-    <p class="gauge-detail">${esc(detail)}</p>
-  </div>`;
-}
-
-/** La graduation suit la taille du deck : 25, 50, 100, 200… */
-function countScale(count) {
-  let max = 25;
-  while (count > max) max *= 2;
-  return max;
-}
-
-function deckGauges() {
+/* Chiffres du deck : quatre tuiles, les records mènent à leur fiche. */
+function deckStats() {
   const cars = deck();
-  const owner = state.viewing ? displayName(state.viewing.username) : null;
-  const powers = cars.map((car) => car.power_ch).filter(Boolean);
-  const average = powers.length ? Math.round(powers.reduce((sum, power) => sum + power, 0) / powers.length) : null;
-  const fastest = cars
-    .map((car) => ({ car, speed: parseInt(car.specs.top_speed?.value, 10) }))
-    .filter(({ speed }) => speed)
-    .sort((a, b) => b.speed - a.speed)[0];
+  const brands = new Map();
+  cars.forEach((car) => car.brand && brands.set(car.brand, (brands.get(car.brand) || 0) + 1));
+  const [topBrand, topCount] = [...brands].sort((a, b) => b[1] - a[1])[0] || [];
+  const owned = cars.filter((car) => car.status === "owned").length;
+  const strongest = cars.filter((car) => car.power_ch).sort((a, b) => b.power_ch - a.power_ch)[0];
+  const oldest = cars.filter((car) => car.year).sort((a, b) => a.year - b.year)[0];
+  const tile = ({ label, value, detail, car, mark = "" }) => {
+    const body = `<span class="dstat-label">${label}</span><strong class="dstat-value">${value}${mark}</strong><span class="dstat-detail">${esc(detail)}</span>`;
+    return car ? `<a class="dstat is-link" href="#${esc(car.slug)}">${body}</a>` : `<div class="dstat">${body}</div>`;
+  };
   return [
-    {
-      value: cars.length, unit: "voitures", max: countScale(cars.length), label: owner ? "Sa collection" : "Mon deck",
-      detail: plural(new Set(cars.map((car) => car.brand)).size, "marque"),
-      tip: owner ? `Nombre de voitures dans la collection de ${owner}` : "Nombre de voitures dans mon deck",
-    },
-    {
-      value: average, unit: "ch", max: 1500, label: "Puissance moyenne",
-      detail: powers.length ? `sur ${plural(powers.length, "voiture")}` : "Non renseigné",
-      tip: "Moyenne des voitures dont la puissance est connue",
-    },
-    {
-      value: fastest?.speed ?? null, unit: "km/h", max: 500, label: "Vitesse record",
-      detail: fastest?.car.name ?? "Non renseigné",
-      tip: owner ? `La voiture la plus rapide de la collection de ${owner}` : "La voiture la plus rapide de mon deck",
-      mark: specMark(fastest?.car.specs.top_speed),
-    },
-  ];
+    tile({ label: "Voitures", value: cars.length, detail: owned ? `dont ${plural(owned, "possédée")}` : "dans le deck" }),
+    tile({ label: "Marques", value: brands.size, detail: topCount > 1 ? `${topBrand} en tête` : "toutes différentes" }),
+    tile(strongest
+      ? { label: "La plus puissante", value: `${strongest.power_ch} ch`, detail: strongest.name, car: strongest, mark: specMark(strongest.specs.power) }
+      : { label: "La plus puissante", value: "–", detail: "Non renseigné" }),
+    tile(oldest
+      ? { label: "La doyenne", value: oldest.year, detail: oldest.name, car: oldest }
+      : { label: "La doyenne", value: "–", detail: "Non renseigné" }),
+  ].join("");
+}
+
+function renderGauges() {
+  const root = el("deck-stats");
+  root.hidden = !deck().length;
+  if (!root.hidden) root.innerHTML = deckStats();
 }
 
 /* Succès : calculés depuis le deck, ils ne rapportent rien. Une valeur inconnue ne compte pas. */
@@ -912,28 +844,6 @@ function badgesHtml() {
       const done = badge.done >= badge.goal;
       return `<li class="${done ? "is-earned" : ""}">${done ? BADGE_ICON : ""}<strong>${esc(badge.name)}</strong><span>${esc(badge.what)}</span><em>${done ? "Obtenu" : `${badge.done} / ${badge.goal}`}</em></li>`;
     }).join("")}</ul>`;
-}
-
-let gaugesKey = "";
-
-function renderGauges() {
-  const root = el("deck-gauges");
-  const gauges = deck().length ? deckGauges() : [];
-  root.hidden = !gauges.length;
-  const key = JSON.stringify(gauges);
-  if (key === gaugesKey) return;
-  gaugesKey = key;
-  root.innerHTML = gauges.map(gaugeHtml).join("");
-  const settle = () => {
-    root.querySelectorAll(".gauge-needle").forEach((needle) => {
-      needle.style.transform = `rotate(${needle.dataset.angle}deg)`;
-    });
-    root.querySelectorAll(".gauge-fill").forEach((fill) => {
-      fill.setAttribute("stroke-dasharray", `${fill.dataset.share} 100`);
-    });
-  };
-  if (calmMotion()) settle();
-  else requestAnimationFrame(() => requestAnimationFrame(settle));
 }
 
 /* Fiche */
@@ -3126,12 +3036,6 @@ el("detail").addEventListener("click", (event) => {
   el("detail").querySelectorAll("[data-photo]").forEach((b) => b.setAttribute("aria-current", String(b === button)));
 });
 
-document.addEventListener("click", (event) => {
-  if (!event.target.closest("#showroom-size")) return;
-  // Le premier affichage a déjà mémorisé « discret » : le bouton inverse ce qu'on voit à l'écran.
-  save("showroomSize", el("hero").classList.contains("is-compact") ? "large" : "compact");
-  applyShowroomSize();
-});
 el("toast-close").addEventListener("click", () => { el("toast").hidden = true; });
 el("toast-undo").addEventListener("click", undoRemoval);
 el("empty").addEventListener("click", (event) => {
