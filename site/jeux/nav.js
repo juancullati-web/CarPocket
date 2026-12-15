@@ -42,8 +42,11 @@ $("theme-toggle").addEventListener("click", () => {
     const { data: state } = await db.from("user_state").select("comments_seen_at").eq("user_id", DATA.userId).maybeSingle();
     let query = db.from("car_comments").select("id").eq("owner_id", DATA.userId).neq("author_id", DATA.userId).limit(20);
     if (state?.comments_seen_at) query = query.gt("created_at", state.comments_seen_at);
-    const { data } = await query;
-    const count = data?.length || 0;
+    const [{ data }, { data: requests }] = await Promise.all([
+      query,
+      db.from("friendships").select("requester").eq("addressee", DATA.userId).eq("status", "pending"),
+    ]);
+    const count = (data?.length || 0) + (requests?.length || 0);
     if (!count) return;
     const badge = document.createElement("span");
     badge.className = "friends-badge";

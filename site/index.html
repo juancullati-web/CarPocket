@@ -47,7 +47,7 @@
         <a class="theme-toggle games-link" id="games-link" href="jeux/" aria-label="Jeux : gagner des boosters" data-tip="Jeux : gagner des boosters" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4 4 0 0 1 3.9 4.9l-1 4.3a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.3 2.3a2.4 2.4 0 0 1-4.1-1.1l-1-4.3A4 4 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg>
         </a>
-        <a class="theme-toggle friends-link" id="friends-link" href="#decouvrir" aria-label="Voir les collections de mes amis" data-tip="Voir les collections de mes amis" hidden>
+        <a class="theme-toggle friends-link" id="friends-link" href="#decouvrir" aria-label="Mes amis" data-tip="Mes amis" hidden>
           <span class="friends-badge" id="friends-badge" aria-hidden="true" hidden></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
         </a>
@@ -59,7 +59,7 @@
           <div class="profile-dropdown" id="profile-dropdown" role="menu" hidden>
             <p class="profile-name" id="profile-name"></p>
             <a role="menuitem" href="#profil" data-tip="Voir et modifier mon profil">Mon profil</a>
-            <a role="menuitem" href="#decouvrir" data-tip="Voir les collections de mes amis">Collections de mes amis</a>
+            <a role="menuitem" href="#decouvrir" data-tip="Voir les collections de mes amis">Mes amis</a>
             <a role="menuitem" id="discoveries-link" href="#decouvertes" data-tip="Revoir les voitures sorties de mes boosters" hidden>Mes découvertes</a>
             <a role="menuitem" id="accounts-link" href="#admin:indicateurs" data-tip="Voir les indicateurs, toutes les fiches et les comptes" hidden>Administration</a>
             <button role="menuitem" type="button" id="install-button" data-tip="Installer CarPocket sur cet appareil" hidden>Installer l'application</button>
@@ -76,17 +76,31 @@
     <div class="login-scrim"></div>
     <form class="login-card" id="session-form">
       <img src="logo.svg?v=__VERSION__" alt="" width="48" height="48">
-      <h1 class="display-md">Bienvenue sur CarPocket</h1>
+      <h1 class="display-md" id="session-title">Bienvenue sur CarPocket</h1>
+      <p class="login-invite" id="login-invite" hidden></p>
       <label class="field">
         <span class="label">Identifiant</span>
         <input id="session-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <small class="field-hint" id="username-hint" hidden>2 à 30 lettres minuscules, chiffres, - ou _. C'est ce que verront tes amis.</small>
       </label>
       <label class="field">
         <span class="label">Mot de passe</span>
         <input id="session-password" type="password" autocomplete="current-password" required>
+        <small class="field-hint" id="password-hint" hidden>10 caractères minimum. Note-le bien : il n'y a pas de récupération par e-mail.</small>
       </label>
+      <label class="field" id="confirm-field" hidden>
+        <span class="label">Confirme le mot de passe</span>
+        <input id="session-confirm" type="password" autocomplete="new-password">
+      </label>
+      <label class="login-trap" aria-hidden="true">Site web <input id="session-website" type="text" tabindex="-1" autocomplete="off"></label>
       <p class="form-error" id="session-error" role="alert" hidden></p>
       <button type="submit" class="button button-primary" id="session-submit">Se connecter</button>
+      <div class="login-or" id="google-or" hidden><span>ou</span></div>
+      <button type="button" class="google-button" id="google-button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+        Continuer avec Google
+      </button>
+      <p class="login-switch"><span id="login-switch-text">Pas encore de compte ?</span> <button type="button" class="text-link" id="login-switch">Créer un compte</button></p>
     </form>
   </section>
 
@@ -201,6 +215,16 @@
     </div>
   </div>
 
+  <dialog class="username-dialog" id="username-dialog">
+    <form id="username-form" method="dialog" novalidate>
+      <h2 class="display-sm">Choisis ton identifiant</h2>
+      <p>C'est le nom que verront tes amis, et celui qu'ils taperont pour t'ajouter. Tu ne pourras plus le changer.</p>
+      <label class="field"><span class="label">Identifiant</span><input id="username-input" type="text" autocapitalize="none" spellcheck="false" maxlength="30" required></label>
+      <small class="field-hint">2 à 30 lettres minuscules, chiffres, - ou _.</small>
+      <p class="form-error" id="username-error" role="alert" hidden></p>
+      <button type="submit" class="button button-primary" id="username-submit">Valider</button>
+    </form>
+  </dialog>
   <dialog id="add-dialog" aria-labelledby="add-title">
     <form id="add-form" method="dialog">
       <h2 class="display-sm" id="add-title">Ajouter une voiture</h2>

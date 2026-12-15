@@ -1580,3 +1580,36 @@ dialog.photo-viewer { border: 0; border-radius: 0; background: #000; }
   .shop-wallet { grid-template-columns: auto minmax(0, 1fr); }
   .shop-wallet .mission-go { grid-column: 1 / -1; text-align: center; }
 }
+
+/* Connexion et inscription */
+.login-invite { margin: -4px 0 4px; padding: 10px 12px; border: 1px solid rgba(127, 178, 245, .35); border-radius: 10px; background: rgba(28, 105, 212, .12); color: var(--ink); font-size: .875rem; }
+.field-hint { color: var(--muted); font-size: .75rem; line-height: 1.35; }
+.login-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.login-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--panel-line); }
+.google-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1px solid var(--panel-line); border-radius: var(--radius-button); background: #fff; color: #1f1f1f; font: 700 .9375rem/1 var(--font); cursor: pointer; }
+.google-button svg { width: 20px; height: 20px; }
+.login-switch { margin: 4px 0 0; color: var(--muted); font-size: .875rem; text-align: center; }
+.login-switch .text-link { font-weight: 700; }
+.username-dialog { width: min(420px, calc(100vw - 32px)); }
+.username-dialog form { display: grid; gap: 12px; }
+.username-dialog p { color: var(--muted); font-size: .875rem; }
+
+/* Mes amis : invitation, ajout et demandes */
+.friends-panel { display: grid; gap: 12px; margin-bottom: 28px; }
+.invite-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px; border: 1px solid rgba(127, 178, 245, .3); border-radius: 14px; background: radial-gradient(120% 160% at 100% 0%, rgba(28, 105, 212, .35), rgba(28, 105, 212, 0) 60%), var(--panel); }
+.invite-card strong { display: block; color: var(--ink); font-size: 1.0625rem; }
+.invite-card small { color: var(--muted); font-size: .8125rem; }
+.friend-add { display: flex; gap: 8px; }
+.friend-add .field { flex: 1; margin: 0; }
+.friend-add input { min-height: 44px; }
+.friends-panel .section-kicker { margin: 8px 0 0; }
+.friend-list { display: grid; gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--panel-line); border-radius: 14px; background: var(--panel-line); list-style: none; }
+.friend-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); }
+.friend-row .person-avatar { width: 36px; height: 36px; }
+.friend-row strong { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-actions { display: inline-flex; align-items: center; gap: 12px; }
+.friend-wait { color: var(--muted); font-size: .8125rem; }
+@media (max-width: 520px) {
+  .invite-card { flex-direction: column; align-items: stretch; }
+}

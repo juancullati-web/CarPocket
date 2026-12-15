@@ -387,7 +387,69 @@ async function streakClaim(userId: string): Promise<Answer> {
       booster = created.ok;
     }
   }
-  return { status: 200, body: { ...result, booster, coins: await walletBalance(userId) } };
+  // Parrainage : à 3 jours de série du filleul, un booster offert à lui et à son parrain, une seule fois.
+  let referral = false;
+  if (result.claimed && result.length >= REFERRAL_STREAK) {
+    const taken = await rest("rpc/referral_take", { method: "POST", body: JSON.stringify({ p_user: userId }) });
+    const sponsor = taken.ok ? await taken.json() : null;
+    if (typeof sponsor === "string" && validId(sponsor)) {
+      referral = await giftBooster(userId);
+      await giftBooster(sponsor);
+    }
+  }
+  return { status: 200, body: { ...result, booster, referral, coins: await walletBalance(userId) } };
+}
+
+const REFERRAL_STREAK = 3;
+
+/** Un booster offert (parrainage) : place 5 du jour, sans limite. Rien si le compte n'a pas les boosters. */
+async function giftBooster(userId: string): Promise<boolean> {
+  if (!(await boosterAccount(userId))) return false;
+  const boosters = await pastBoosters(userId);
+  const drawn = boosters ? await drawTitles(boosters) : "unreachable";
+  if (typeof drawn !== "object") return false;
+  const created = await rest("boosters", {
+    method: "POST",
+    body: JSON.stringify({ user_id: userId, titles: drawn.titles, seen_again: drawn.again, earned: true, earned_day: parisDay(), earned_slot: 5 }),
+  });
+  return created.ok;
+}
+
+/* L'inscription par identifiant et mot de passe : sans connexion, donc bornée par adresse et par heure.
+   Le compte est créé par le serveur, seul autorisé à le faire (garde-fou guard_new_user de la base). */
+const SIGNUPS_PER_IP = 5;
+const SIGNUPS_PER_HOUR = 60;
+
+async function hashed(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`carpocket:${text}`));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function signUp(request: Request, input: Record<string, unknown>): Promise<Answer> {
+  // Un champ invisible aux humains : un robot qui le remplit n'obtient rien.
+  if (input.website) return { status: 400, body: { error: "Inscription refusée." } };
+  const username = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
+  if (!validUsername(username)) return { status: 400, body: { error: "Identifiant invalide : 2 à 30 lettres minuscules, chiffres, - ou _." } };
+  if (!validPassword(input.password)) return { status: 400, body: { error: "Le mot de passe doit faire au moins 10 caractères." } };
+  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnue";
+  const ipHash = await hashed(ip);
+  const since = new Date(Date.now() - 3600 * 1000).toISOString();
+  const [mine, all, taken] = await Promise.all([
+    rest(`signup_attempts?ip_hash=eq.${ipHash}&created_at=gte.${since}&select=ip_hash`),
+    rest(`signup_attempts?created_at=gte.${since}&select=ip_hash`),
+    rest(`profiles?username=eq.${encodeURIComponent(username)}&select=id`),
+  ]);
+  if (!mine.ok || !all.ok || !taken.ok) return { status: 502, body: { error: "L'inscription ne répond pas. Réessaie dans un instant." } };
+  if ((await mine.json()).length >= SIGNUPS_PER_IP) return { status: 429, body: { error: "Trop d'inscriptions depuis cette connexion. Réessaie dans une heure." } };
+  if ((await all.json()).length >= SIGNUPS_PER_HOUR) return { status: 429, body: { error: "Beaucoup d'inscriptions en ce moment. Réessaie un peu plus tard." } };
+  if ((await taken.json()).length) return { status: 400, body: { error: "Cet identifiant existe déjà." } };
+  await rest("signup_attempts", { method: "POST", body: JSON.stringify({ ip_hash: ipHash }) });
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: serverHeaders(),
+    body: JSON.stringify({ email: `${username}@${LOGIN_DOMAIN}`, password: input.password, email_confirm: true, app_metadata: { carpocket: "ok" } }),
+  });
+  return response.ok ? { status: 200, body: { created: true } } : await authFailure(response, "Ton compte n'a pas pu être créé.");
 }
 
 async function gameStart(userId: string, game: unknown): Promise<Answer> {
@@ -580,7 +642,7 @@ async function adminAction(action: string, input: Record<string, unknown>, self:
     const response = await fetch(authUrl, {
       method: "POST",
       headers: serverHeaders(),
-      body: JSON.stringify({ email: `${input.username}@${LOGIN_DOMAIN}`, password: input.password, email_confirm: true }),
+      body: JSON.stringify({ email: `${input.username}@${LOGIN_DOMAIN}`, password: input.password, email_confirm: true, app_metadata: { carpocket: "ok" } }),
     });
     return response.ok
       ? { status: 200, body: { created: true } }
@@ -681,10 +743,12 @@ Deno.serve(async (request: Request) => {
 
   if (request.method !== "POST") return reply({ status: 405, body: { error: "Méthode non autorisée." } });
   try {
+    const input = await request.json().catch(() => ({}));
+    const action = String(input.action ?? "");
+    // Seule action possible sans connexion : créer son compte.
+    if (action === "sign-up") return reply(await signUp(request, input));
     const user = await currentUser(request);
     if (!user) return reply({ status: 401, body: { error: "Connexion requise." } });
-    const input = await request.json();
-    const action = String(input.action ?? "");
     const member = await memberAction(user, action, input);
     if (member) return reply(member);
     if (user.role !== "admin") return reply({ status: 403, body: { error: "Réservé à l'administrateur." } });

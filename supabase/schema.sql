@@ -664,3 +664,243 @@ alter table public.boosters add column if not exists earned_week date;
 alter table public.boosters drop constraint if exists boosters_earned_slot_check;
 alter table public.boosters add constraint boosters_earned_slot_check check (earned_slot between 1 and 4);
 create unique index if not exists boosters_rare_per_week on public.boosters (user_id, earned_week) where earned_slot = 4;
+
+-- ===== Inscription ouverte, amis et parrainage =====
+-- Une collection n'est visible que par ses amis (et l'admin). Un ami se demande par son identifiant
+-- et s'accepte ; le parrainage crée l'amitié tout seul.
+create table if not exists public.friendships (
+  requester uuid not null references public.profiles (id) on delete cascade,
+  addressee uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (requester, addressee),
+  check (requester <> addressee)
+);
+create unique index if not exists friendships_pair on public.friendships (least(requester, addressee), greatest(requester, addressee));
+alter table public.friendships enable row level security;
+revoke all on public.friendships from anon, authenticated;
+grant select on public.friendships to authenticated;
+drop policy if exists "amitiés lisibles par les deux" on public.friendships;
+create policy "amitiés lisibles par les deux" on public.friendships
+  for select to authenticated
+  using (requester = (select auth.uid()) or addressee = (select auth.uid()) or (select public.is_admin()));
+
+create or replace function public.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.friendships f where f.status = 'accepted'
+    and ((f.requester = a and f.addressee = b) or (f.requester = b and f.addressee = a)));
+$$;
+-- Lire la collection de quelqu'un : soi, l'admin, ou un ami dont la collection est partagée.
+create or replace function public.can_see(owner uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select owner = auth.uid() or public.is_admin() or (
+    exists (select 1 from public.profiles p where p.id = owner and p.shared) and public.are_friends(owner, auth.uid()));
+$$;
+-- Voir le profil (nom, avatar) : soi, l'admin, ou toute personne liée par une amitié ou une demande.
+create or replace function public.knows(other uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select other = auth.uid() or public.is_admin() or exists (select 1 from public.friendships f
+    where (f.requester = other and f.addressee = auth.uid()) or (f.requester = auth.uid() and f.addressee = other));
+$$;
+revoke all on function public.are_friends(uuid, uuid) from public, anon;
+revoke all on function public.can_see(uuid) from public, anon;
+revoke all on function public.knows(uuid) from public, anon;
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
+grant execute on function public.can_see(uuid) to authenticated;
+grant execute on function public.knows(uuid) to authenticated;
+
+drop policy if exists "profil lisible si partagé" on public.profiles;
+drop policy if exists "profil lisible par ses amis" on public.profiles;
+create policy "profil lisible par ses amis" on public.profiles
+  for select to authenticated using ((select public.knows(id)));
+
+drop policy if exists "collection lisible si partagée" on public.deck_items;
+drop policy if exists "collection lisible par ses amis" on public.deck_items;
+create policy "collection lisible par ses amis" on public.deck_items
+  for select to authenticated using ((select public.can_see(user_id)));
+
+drop policy if exists "carpocket photos lecture" on storage.objects;
+create policy "carpocket photos lecture" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'user-photos' and (
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      or (select public.is_admin())
+      or exists (select 1 from public.profiles p where p.id::text = (storage.foldername(name))[1] and public.can_see(p.id))
+    )
+  );
+
+drop policy if exists "commentaires lisibles avec la collection" on public.car_comments;
+create policy "commentaires lisibles avec la collection" on public.car_comments
+  for select to authenticated using ((select public.can_see(owner_id)));
+drop policy if exists "commenter une collection visible" on public.car_comments;
+create policy "commenter une collection visible" on public.car_comments
+  for insert to authenticated with check ((select public.can_see(owner_id)));
+
+drop policy if exists "réactions lisibles avec la collection" on public.car_reactions;
+create policy "réactions lisibles avec la collection" on public.car_reactions
+  for select to authenticated using ((select public.can_see(owner_id)));
+drop policy if exists "réagir à une collection visible" on public.car_reactions;
+create policy "réagir à une collection visible" on public.car_reactions
+  for insert to authenticated with check (
+    user_id = (select auth.uid()) and owner_id <> (select auth.uid()) and (select public.can_see(owner_id))
+  );
+
+drop policy if exists "dossiers lisibles avec la collection" on public.deck_folders;
+create policy "dossiers lisibles avec la collection" on public.deck_folders
+  for select to authenticated using ((select public.can_see(user_id)));
+
+drop policy if exists "records lisibles si partagés" on public.game_records;
+drop policy if exists "records lisibles par ses amis" on public.game_records;
+create policy "records lisibles par ses amis" on public.game_records
+  for select to authenticated using ((select public.can_see(user_id)));
+
+-- Demandes d'amis : par l'identifiant, acceptées par l'autre. Une demande croisée vaut acceptation.
+create or replace function public.friend_request(p_username text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); target uuid; existing public.friendships;
+begin
+  if me is null then raise exception 'Connexion requise.'; end if;
+  select id into target from public.profiles where username = lower(btrim(p_username)) and role <> 'admin';
+  if target is null then raise exception 'Aucun compte ne porte cet identifiant.' using hint = 'friend-unknown'; end if;
+  if target = me then raise exception 'C''est ton propre identifiant.' using hint = 'friend-self'; end if;
+  select * into existing from public.friendships
+    where (requester = me and addressee = target) or (requester = target and addressee = me);
+  if found then
+    if existing.status = 'pending' and existing.requester = target then
+      update public.friendships set status = 'accepted' where requester = target and addressee = me;
+      return 'accepted';
+    end if;
+    return existing.status;
+  end if;
+  if (select count(*) from public.friendships where requester = me and status = 'pending') >= 30 then
+    raise exception 'Trop de demandes en attente.';
+  end if;
+  insert into public.friendships (requester, addressee) values (me, target);
+  return 'pending';
+end $$;
+create or replace function public.friend_accept(p_requester uuid) returns void
+language sql security definer set search_path = '' as $$
+  update public.friendships set status = 'accepted' where requester = p_requester and addressee = auth.uid();
+$$;
+create or replace function public.friend_remove(p_other uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.friendships
+  where (requester = auth.uid() and addressee = p_other) or (requester = p_other and addressee = auth.uid());
+$$;
+revoke all on function public.friend_request(text) from public, anon;
+revoke all on function public.friend_accept(uuid) from public, anon;
+revoke all on function public.friend_remove(uuid) from public, anon;
+grant execute on function public.friend_request(text) to authenticated;
+grant execute on function public.friend_accept(uuid) to authenticated;
+grant execute on function public.friend_remove(uuid) to authenticated;
+
+-- Parrainage : le filleul désigne son parrain dans les 2 jours qui suivent son inscription.
+-- Ils deviennent amis ; à 3 jours de série du filleul, le serveur offre un booster à chacun, une fois.
+alter table public.profiles add column if not exists referred_by uuid references public.profiles (id) on delete set null;
+alter table public.profiles add column if not exists referral_rewarded boolean not null default false;
+alter table public.profiles add column if not exists needs_username boolean not null default false;
+grant select (id, username, avatar, shared, referred_by, needs_username) on public.profiles to authenticated;
+
+create or replace function public.set_referrer(p_username text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me public.profiles; sponsor uuid;
+begin
+  select * into me from public.profiles where id = auth.uid();
+  if me.id is null then raise exception 'Connexion requise.'; end if;
+  if me.referred_by is not null then return 'already'; end if;
+  if me.created_at < now() - interval '2 days' then return 'too-late'; end if;
+  select id into sponsor from public.profiles where username = lower(btrim(p_username)) and role <> 'admin';
+  if sponsor is null or sponsor = me.id then return 'unknown'; end if;
+  update public.profiles set referred_by = sponsor where id = me.id;
+  delete from public.friendships
+    where (requester = me.id and addressee = sponsor) or (requester = sponsor and addressee = me.id);
+  insert into public.friendships (requester, addressee, status) values (sponsor, me.id, 'accepted');
+  return 'ok';
+end $$;
+revoke all on function public.set_referrer(text) from public, anon;
+grant execute on function public.set_referrer(text) to authenticated;
+
+-- Le serveur prend la récompense une seule fois et apprend qui est le parrain.
+create or replace function public.referral_take(p_user uuid) returns uuid
+language sql security definer set search_path = '' as $$
+  update public.profiles set referral_rewarded = true
+  where id = p_user and referred_by is not null and not referral_rewarded
+  returning referred_by;
+$$;
+revoke all on function public.referral_take(uuid) from public, anon, authenticated;
+grant execute on function public.referral_take(uuid) to service_role;
+
+-- Un compte Google reçoit un identifiant provisoire : il le choisit une fois, à sa première visite.
+create or replace function public.set_username(p_username text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare wanted text := lower(btrim(p_username));
+begin
+  if not exists (select 1 from public.profiles where id = auth.uid() and needs_username) then
+    raise exception 'Ton identifiant est déjà choisi.';
+  end if;
+  if wanted !~ '^[a-z0-9_-]{2,30}$' then
+    raise exception '2 à 30 lettres minuscules, chiffres, - ou _.' using hint = 'username-invalid';
+  end if;
+  if exists (select 1 from public.profiles where username = wanted and id <> auth.uid()) then
+    raise exception 'Cet identifiant est déjà pris.' using hint = 'username-taken';
+  end if;
+  update public.profiles set username = wanted, needs_username = false where id = auth.uid();
+  return wanted;
+end $$;
+revoke all on function public.set_username(text) from public, anon;
+grant execute on function public.set_username(text) to authenticated;
+
+-- Le profil se crée avec le compte : identifiant tiré de l'adresse, boosters ouverts d'emblée.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare local_account boolean := coalesce(new.email, '') like '%@users.carpocket.example';
+  base text; candidate text; n integer := 0;
+begin
+  if local_account then
+    candidate := lower(split_part(new.email, '@', 1));
+  else
+    base := left(regexp_replace(lower(split_part(coalesce(new.email, ''), '@', 1)), '[^a-z0-9_-]', '', 'g'), 24);
+    if char_length(base) < 2 then base := 'pilote'; end if;
+    candidate := base;
+    while exists (select 1 from public.profiles where username = candidate) loop
+      n := n + 1;
+      candidate := base || n::text;
+    end loop;
+  end if;
+  insert into public.profiles (id, username, booster_enabled, needs_username)
+  values (new.id, candidate, true, not local_account)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+-- Garde-fou : un compte à mot de passe ne se crée que par le serveur (inscription du site ou admin).
+-- Google et les autres fournisseurs passent ; une inscription par e-mail lancée hors du site est refusée.
+create or replace function public.guard_new_user()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(new.raw_app_meta_data ->> 'provider', 'email') = 'email'
+     and coalesce(new.raw_app_meta_data ->> 'carpocket', '') <> 'ok' then
+    raise exception 'Inscription fermée hors du site.';
+  end if;
+  return new;
+end $$;
+revoke all on function public.guard_new_user() from public, anon, authenticated;
+drop trigger if exists guard_new_user on auth.users;
+create trigger guard_new_user before insert on auth.users
+  for each row execute function public.guard_new_user();
+
+-- Booster offert (parrainage) : place 5, sans limite par jour.
+alter table public.boosters drop constraint if exists boosters_earned_slot_check;
+alter table public.boosters add constraint boosters_earned_slot_check check (earned_slot between 1 and 5);
+drop index if exists public.boosters_earned_per_day;
+create unique index boosters_earned_per_day on public.boosters (user_id, earned_day, earned_slot) where earned and earned_slot <= 4;
+
+-- Inscriptions : quelques essais par adresse et par heure, le serveur seul les note.
+create table if not exists public.signup_attempts (
+  ip_hash text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists signup_attempts_recent on public.signup_attempts (ip_hash, created_at desc);
+alter table public.signup_attempts enable row level security;
+revoke all on public.signup_attempts from anon, authenticated;

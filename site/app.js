@@ -1430,7 +1430,7 @@ function renderRoute() {
   el("compare").hidden = !compareCars;
   el("accounts").hidden = !accounts;
   el("admin").hidden = !admin;
-  document.title = car ? `${car.name} · CarPocket` : compareCars ? "Comparaison · CarPocket" : admin ? "Administration · CarPocket" : accounts ? "Comptes · CarPocket" : profile ? "Mon profil · CarPocket" : discover ? "Collections de mes amis · CarPocket" : shopPage ? "Boutique · CarPocket" : "CarPocket";
+  document.title = car ? `${car.name} · CarPocket` : compareCars ? "Comparaison · CarPocket" : admin ? "Administration · CarPocket" : accounts ? "Comptes · CarPocket" : profile ? "Mon profil · CarPocket" : discover ? "Mes amis · CarPocket" : shopPage ? "Boutique · CarPocket" : "CarPocket";
   // Une actualisation ne doit pas effacer une note en cours de saisie.
   const active = document.activeElement;
   const typing = car && el("detail").contains(active)
@@ -2125,7 +2125,10 @@ async function claimStreak() {
   renderDay();
   const streak = day.streak;
   if (!streak?.length) return;
-  if (streak.booster) {
+  if (streak.referral) {
+    showToast("Parrainage : 3 jours de série ! Un booster offert t'attend, et ton parrain reçoit le sien.", { duration: 9000 });
+    window.CarPocketBooster?.reload();
+  } else if (streak.booster) {
     showToast(`Série de <strong>${plural(streak.length, "jour")}</strong> : un booster offert t'attend !`, { duration: 8000 });
     window.CarPocketBooster?.reload();
   } else if (streak.bonus > 0) {
@@ -2405,7 +2408,7 @@ async function enterOffline(session) {
 
 async function enterApp(session) {
   const { data: profile, error } = await db.from("profiles")
-    .select("id, username, avatar, shared").eq("id", session.user.id).single();
+    .select("id, username, avatar, shared, referred_by, needs_username").eq("id", session.user.id).single();
   if (error) throw error;
   const { data: admin } = await db.rpc("is_admin");
   state.user = { ...profile, role: admin ? "admin" : "member" };
@@ -2424,6 +2427,7 @@ async function enterApp(session) {
   window.CarPocketBooster?.afterEnter();
   refreshBuildQuota();
   claimStreak();
+  afterSignIn();
   // Le bouton + du menu des jeux ouvre l'ajout d'une voiture ici.
   if (location.hash === "#ajouter") {
     history.replaceState(null, "", location.pathname + location.search);
@@ -2432,27 +2436,123 @@ async function enterApp(session) {
   }
 }
 
+/* Connexion, inscription et parrainage.
+   Un lien d'invitation (…/?parrain=juan) est gardé sur l'appareil jusqu'à la première connexion du filleul. */
+const GOOGLE_LOGIN = false; // passe à true une fois Google relié dans Supabase (voir CLAUDE.md)
+const SPONSOR_KEY = "parrain";
+let signingUp = false;
+
+(() => {
+  const params = new URLSearchParams(location.search);
+  const sponsor = toLogin(params.get("parrain") || "");
+  if (!sponsor) return;
+  if (/^[a-z0-9_-]{2,30}$/.test(sponsor)) save(SPONSOR_KEY, sponsor);
+  params.delete("parrain");
+  const query = params.toString();
+  history.replaceState(null, "", location.pathname + (query ? `?${query}` : "") + location.hash);
+})();
+
+function setLoginMode(signup) {
+  signingUp = signup;
+  const sponsor = load(SPONSOR_KEY, "");
+  el("session-title").textContent = signup ? "Crée ton compte" : "Bienvenue sur CarPocket";
+  el("login-invite").hidden = !sponsor;
+  el("login-invite").textContent = sponsor ? `${displayName(sponsor)} t'invite : après 3 jours de série, vous recevez chacun un booster.` : "";
+  el("username-hint").hidden = !signup;
+  el("password-hint").hidden = !signup;
+  el("confirm-field").hidden = !signup;
+  el("session-confirm").required = signup;
+  el("session-password").autocomplete = signup ? "new-password" : "current-password";
+  el("session-submit").textContent = signup ? "Créer mon compte" : "Se connecter";
+  el("login-switch-text").textContent = signup ? "Déjà un compte ?" : "Pas encore de compte ?";
+  el("login-switch").textContent = signup ? "Se connecter" : "Créer un compte";
+  el("google-or").hidden = !GOOGLE_LOGIN;
+  el("google-button").hidden = !GOOGLE_LOGIN;
+  el("session-error").hidden = true;
+}
+setLoginMode(Boolean(load(SPONSOR_KEY, "")));
+el("login-switch").addEventListener("click", () => setLoginMode(!signingUp));
+el("google-button").addEventListener("click", async () => {
+  const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+  if (error) {
+    el("session-error").textContent = "La connexion avec Google n'a pas abouti. Réessaie.";
+    el("session-error").hidden = false;
+  }
+});
+
 el("session-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const errorBox = el("session-error");
+  const fail = (text) => { errorBox.textContent = text; errorBox.hidden = false; };
   errorBox.hidden = true;
+  const username = toLogin(el("session-username").value);
+  const password = el("session-password").value;
+  if (signingUp) {
+    if (!/^[a-z0-9_-]{2,30}$/.test(username)) return fail("Identifiant : 2 à 30 lettres minuscules, chiffres, - ou _.");
+    if (password.length < 10) return fail("Le mot de passe doit faire au moins 10 caractères.");
+    if (password !== el("session-confirm").value) return fail("Les deux mots de passe ne sont pas identiques.");
+  }
   el("session-submit").disabled = true;
   try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email: toEmail(el("session-username").value),
-      password: el("session-password").value,
-    });
+    if (signingUp) await server("sign-up", { username, password, website: el("session-website").value });
+    const { data, error } = await db.auth.signInWithPassword({ email: toEmail(username), password });
     if (error) throw error;
     el("session-password").value = "";
+    el("session-confirm").value = "";
     await enterApp(data.session);
   } catch (error) {
-    errorBox.textContent = error.status === 400
+    if (signingUp && !error.status) fail(error.message);
+    else fail(error.status === 400
       ? "Identifiant ou mot de passe incorrect."
-      : "La connexion n'a pas abouti. Si le problème continue, le projet est peut-être en pause.";
-    errorBox.hidden = false;
+      : "La connexion n'a pas abouti. Si le problème continue, le projet est peut-être en pause.");
   } finally {
     el("session-submit").disabled = false;
   }
+});
+
+/** Après la connexion : identifiant à choisir (compte Google), puis parrain du lien d'invitation. */
+async function afterSignIn() {
+  if (isAdmin()) return;
+  if (state.user.needs_username) {
+    el("username-input").value = state.user.username;
+    el("username-error").hidden = true;
+    el("username-dialog").showModal();
+    return;
+  }
+  const sponsor = load(SPONSOR_KEY, "");
+  if (!sponsor) return;
+  save(SPONSOR_KEY, null);
+  if (state.user.referred_by || sponsor === state.user.username) return;
+  const { data } = await db.rpc("set_referrer", { p_username: sponsor });
+  if (data === "ok") {
+    state.user.referred_by = true;
+    showToast(`Tu es maintenant ami avec <strong>${esc(displayName(sponsor))}</strong>. Après 3 jours de série, vous recevez chacun un booster.`, { duration: 9000 });
+  }
+}
+
+el("username-dialog").addEventListener("cancel", (event) => event.preventDefault());
+el("username-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const wanted = toLogin(el("username-input").value);
+  const box = el("username-error");
+  if (!/^[a-z0-9_-]{2,30}$/.test(wanted)) {
+    box.textContent = "2 à 30 lettres minuscules, chiffres, - ou _.";
+    box.hidden = false;
+    return;
+  }
+  el("username-submit").disabled = true;
+  const { data, error } = await db.rpc("set_username", { p_username: wanted });
+  el("username-submit").disabled = false;
+  if (error) {
+    box.textContent = error.hint === "username-taken" ? "Cet identifiant est déjà pris." : error.message;
+    box.hidden = false;
+    return;
+  }
+  state.user.username = data;
+  state.user.needs_username = false;
+  el("username-dialog").close();
+  renderSession();
+  afterSignIn();
 });
 
 el("session-button").addEventListener("click", async () => {
@@ -3028,13 +3128,18 @@ async function loadNewComments() {
 }
 
 async function refreshCommentBadge() {
-  const count = (await loadNewComments()).length;
+  // La pastille compte les nouveaux commentaires et les demandes d'amis reçues.
+  const [comments, requests] = await Promise.all([
+    loadNewComments(),
+    state.user && !isAdmin()
+      ? db.from("friendships").select("requester").eq("addressee", state.user.id).eq("status", "pending").then(({ data }) => data || [])
+      : [],
+  ]);
+  const count = comments.length + requests.length;
   const badge = el("friends-badge");
   badge.textContent = count > 19 ? "20+" : String(count);
   badge.hidden = !count;
-  el("friends-link").setAttribute("aria-label", count
-    ? `Voir les collections de mes amis, ${plural(count, "nouveau commentaire").replace("nouveau commentaires", "nouveaux commentaires")}`
-    : "Voir les collections de mes amis");
+  el("friends-link").setAttribute("aria-label", count ? `Mes amis : ${count} nouveauté${count > 1 ? "s" : ""}` : "Mes amis");
 }
 
 function newCommentsHtml(comments) {
@@ -3053,9 +3158,10 @@ async function renderDiscover() {
   const box = el("discover");
   box.innerHTML = `<section class="compare-head"><div class="wrap">
       <a class="back" href="#" data-leave-viewing>${homeLabel()}</a>
-      <h1 class="display-xl">Les collections de mes amis</h1>
+      <h1 class="display-xl">Mes amis</h1>
     </div></section>
-    <section class="section"><div class="wrap"><div id="new-comments"></div><p class="count" id="discover-status">Chargement des collections…</p><div class="people-grid" id="people-grid"></div></div></section>`;
+    <section class="section"><div class="wrap"><div class="friends-panel" id="friends-panel"></div><div id="new-comments"></div><p class="count" id="discover-status">Chargement des collections…</p><div class="people-grid" id="people-grid"></div></div></section>`;
+  renderFriendsPanel();
   loadNewComments().then(async (comments) => {
     const slot = el("new-comments");
     if (slot) slot.innerHTML = newCommentsHtml(comments);
@@ -3078,7 +3184,7 @@ async function renderDiscover() {
   const visible = people.filter((person) => items.some((item) => item.user_id === person.id && catalog.has(item.title)));
   el("discover-status").textContent = visible.length
     ? `${plural(visible.length, "collection")} à découvrir`
-    : "Aucun ami n'a encore de collection visible.";
+    : "Aucun ami n'a encore de collection visible. Invite-les avec ton lien !";
   await signPhotos(items.map((item) => item.main_photo).filter((path) => path && !path.startsWith("photos/")));
   if (el("discover").hidden) return;
   el("people-grid").innerHTML = visible.map((person) => {
@@ -3103,6 +3209,83 @@ async function renderDiscover() {
     </button>`;
   }).join("");
 }
+
+/* Amis : le lien d'invitation, l'ajout par identifiant et les demandes en attente. */
+const inviteLink = () => `${location.origin}${location.pathname}?parrain=${encodeURIComponent(state.user.username)}`;
+
+async function renderFriendsPanel() {
+  const box = el("friends-panel");
+  if (!box || isAdmin()) return;
+  const { data: links } = await db.from("friendships").select("requester, addressee, status").eq("status", "pending");
+  const others = [...new Set((links || []).map((row) => (row.requester === state.user.id ? row.addressee : row.requester)))];
+  const { data: people } = others.length
+    ? await db.from("profiles").select("id, username, avatar").in("id", others)
+    : { data: [] };
+  const byId = new Map((people || []).map((person) => [person.id, person]));
+  const received = (links || []).filter((row) => row.addressee === state.user.id && byId.has(row.requester));
+  const sent = (links || []).filter((row) => row.requester === state.user.id && byId.has(row.addressee));
+  const row = (person, actions) => `<li class="friend-row"><span class="person-avatar">${avatarHtml(person.avatar, person.username)}</span><strong>${esc(displayName(person.username))}</strong><span class="friend-actions">${actions}</span></li>`;
+  if (!el("friends-panel")) return;
+  box.innerHTML = `
+    <div class="invite-card">
+      <div><strong>Invite tes amis</strong><small>Quand ton filleul atteint 3 jours de série, vous recevez chacun un booster.</small></div>
+      <button type="button" class="button button-primary" id="invite-share">Partager mon lien</button>
+    </div>
+    <form class="friend-add" id="friend-add" novalidate>
+      <label class="field grow"><span class="visually-hidden">Identifiant de ton ami</span><input id="friend-name" type="text" placeholder="Identifiant de ton ami" autocapitalize="none" spellcheck="false" maxlength="30"></label>
+      <button type="submit" class="button button-secondary">Ajouter</button>
+    </form>
+    <p class="notice" id="friend-notice" role="status" hidden></p>
+    ${received.length ? `<h2 class="section-kicker">Demandes reçues</h2><ul class="friend-list">${received.map((link) => row(byId.get(link.requester), `<button type="button" class="mission-go" data-friend-accept="${esc(link.requester)}">Accepter</button><button type="button" class="text-link" data-friend-remove="${esc(link.requester)}">Refuser</button>`)).join("")}</ul>` : ""}
+    ${sent.length ? `<h2 class="section-kicker">Demandes envoyées</h2><ul class="friend-list">${sent.map((link) => row(byId.get(link.addressee), `<span class="friend-wait">En attente</span><button type="button" class="text-link" data-friend-remove="${esc(link.addressee)}">Annuler</button>`)).join("")}</ul>` : ""}`;
+}
+
+function friendNotice(text) {
+  const box = el("friend-notice");
+  if (!box) return;
+  box.textContent = text;
+  box.hidden = false;
+}
+
+el("discover").addEventListener("submit", async (event) => {
+  if (event.target.id !== "friend-add") return;
+  event.preventDefault();
+  const name = toLogin(el("friend-name").value);
+  if (!name) return;
+  const { data, error } = await db.rpc("friend_request", { p_username: name });
+  if (error) return friendNotice(error.message);
+  el("friend-name").value = "";
+  const message = data === "accepted" ? `Vous êtes amis avec ${displayName(name)}.` : `Demande envoyée à ${displayName(name)} : elle apparaîtra chez lui.`;
+  if (data === "accepted") renderDiscover();
+  await renderFriendsPanel();
+  friendNotice(message);
+});
+
+el("discover").addEventListener("click", async (event) => {
+  const share = event.target.closest("#invite-share");
+  if (share) {
+    const link = inviteLink();
+    const text = "Rejoins-moi sur CarPocket : on construit nos decks de voitures, et on gagne chacun un booster.";
+    try {
+      if (navigator.share) await navigator.share({ title: "CarPocket", text, url: link });
+      else { await navigator.clipboard.writeText(link); friendNotice("Lien copié : colle-le dans un message à tes amis."); }
+    } catch { /* partage annulé */ }
+    return;
+  }
+  const accept = event.target.closest("[data-friend-accept]");
+  if (accept) {
+    await db.rpc("friend_accept", { p_requester: accept.dataset.friendAccept });
+    renderDiscover();
+    refreshCommentBadge();
+    return;
+  }
+  const remove = event.target.closest("[data-friend-remove]");
+  if (remove) {
+    await db.rpc("friend_remove", { p_other: remove.dataset.friendRemove });
+    renderFriendsPanel();
+    refreshCommentBadge();
+  }
+});
 
 el("compare-clear").addEventListener("click", () => {
   setCompare([]);
