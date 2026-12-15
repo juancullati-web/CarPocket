@@ -1,0 +1,74 @@
+{
+  "slug": "renault-megane-rs-third-generation",
+  "name": "Renault Mégane RS (Third generation)",
+  "brand": "Renault",
+  "variant": "Third generation",
+  "example": false,
+  "added": "2026-12-15T07:18:45+00:00",
+  "updated": "2026-12-15T07:18:45+00:00",
+  "summary": "The Renault Mégane Renault Sport (alternatively Renault Mégane RS) was a series of high-performance hatchback models based on the Renault Mégane, produced from 2004 by the high-performance subsidiary company Renault Sport for its parent company Alpine, a subsidiary of Renault, until December 2023. The Mégane RS won awards such as \"Best hot hatch\" from What car? (2010–2014), \"Highest placed non-supercar\" in Evo's annual Car of the Year test 2011 and \"Best hot hatch\" from Top Gear.",
+  "summary_lang": "en",
+  "summary_url": "https://en.wikipedia.org/wiki/Renault_M%C3%A9gane_RS",
+  "wikipedia_title": "Renault Mégane RS#Third generation",
+  "specs": {
+    "engine": {
+      "value": "Petrol: · 1.8 L turbocharged Nissan MR18DDT (badged as Renault M5Pt) TCe I4",
+      "from_text": false
+    },
+    "transmission": {
+      "value": "Manuelle 6 rapports · Double embrayage 6 rapports",
+      "from_text": false
+    },
+    "layout": {
+      "value": "Moteur avant, traction\nmoteur central arrière, propulsion (Mégane Trophy only)",
+      "from_text": false
+    },
+    "body": {
+      "value": "Compacte 3 portes (2004–2016)",
+      "from_text": false
+    },
+    "production": {
+      "value": "2017–2023",
+      "from_text": false
+    },
+    "assembly": {
+      "value": "Palencia, Spain",
+      "from_text": false
+    },
+    "weight": {
+      "value": "1407-1430 kg",
+      "from_text": false
+    },
+    "length": {
+      "value": "4372 mm",
+      "from_text": false
+    },
+    "width": {
+      "value": "1847 mm",
+      "from_text": false
+    },
+    "height": {
+      "value": "1445 mm",
+      "from_text": false
+    },
+    "wheelbase": {
+      "value": "2669 mm",
+      "from_text": false
+    },
+    "power": {
+      "value": "300 PS",
+      "from_text": true
+    }
+  },
+  "overrides": {},
+  "photos": [
+    {
+      "file": "photos/renault-megane-rs-third-generation/1.jpg",
+      "thumb": "photos/renault-megane-rs-third-generation/1-thumb.jpg",
+      "author": "Alexander Migl",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Renault_Megane_RS_Trophy_Filderstadt_1Y7A4866.jpg"
+    }
+  ]
+}
